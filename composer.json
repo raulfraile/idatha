@@ -1,26 +1,46 @@
 {
     "name": "raulfraile/idatha",
-    "description": "Data structures library for PHP",
-    "keywords": ["data", "structure", "set"],
-    "homepage": "https://github.com/raulfraile/ladybug",
+    "description": "Data structures for PHP: sets, maps, stacks, queues, sorted collections, tries and more",
+    "keywords": ["data structures", "collections", "set", "map", "stack", "queue", "deque", "priority queue", "sorted set", "trie", "lru"],
+    "homepage": "https://github.com/raulfraile/idatha",
     "type": "library",
     "license": "MIT",
     "authors": [
         {
             "name": "Raul Fraile",
-            "email": "raulfraile@gmail.com"
+            "email": "raulfraile@gmail.com",
+            "homepage": "https://fraile.dev",
+            "role": "Developer"
         }
     ],
     "require": {
-        "php": ">=5.3.0"
+        "php": ">=8.4"
     },
     "require-dev": {
-        "raulfraile/ladybug": "~1.0",
-        "mockery/mockery": "0.8.0"
+        "friendsofphp/php-cs-fixer": "^3.90",
+        "phpstan/phpstan": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.0",
+        "phpunit/phpunit": "^13.5"
     },
     "autoload": {
-        "psr-0": {
-            "Idatha": "src/"
+        "psr-4": {
+            "Idatha\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Idatha\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse",
+        "cs": "php-cs-fixer check --diff",
+        "cs-fix": "php-cs-fixer fix"
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
         }
     }
 }
