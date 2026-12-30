@@ -68,7 +68,7 @@ A structure with its own function cannot be serialized, as PHP does not support 
 | Operation | Cost |
 |---|---|
 | `contains()`, `get()`, `getOr()`, `has()`, `before()`, `after()`, `keyBefore()`, `keyAfter()` | log n |
-| `add()`, `set()`, `remove()` | log n, plus moving up to 512 elements |
+| `add()`, `set()`, `remove()` | log n, plus moving up to 128 elements |
 | `between()`, `from()`, `upTo()` | log n + k |
 | `first()`, `last()`, `firstKey()`, `lastKey()`, `count()` | 1 |
 

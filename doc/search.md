@@ -31,7 +31,7 @@ $cities->startingWith('avil')->values()->toArray(); // ['Ávila', 'Avilés']
 | Operation | Cost |
 |---|---|
 | `get()`, `getOr()`, `has()`, `hasPrefix()` | log n |
-| `set()`, `remove()` | log n, plus moving up to 512 elements |
+| `set()`, `remove()` | log n, plus moving up to 128 elements |
 | `startingWith()` | log n + k log k |
 | `longestPrefixOf()` | log n for each letter, at most |
 

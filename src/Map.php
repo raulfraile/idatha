@@ -101,6 +101,11 @@ final class Map implements Collection, \ArrayAccess
      */
     public function get(mixed $key): mixed
     {
+        // faster way for the most common keys, if the value is not NULL
+        if ((is_int($key) || (is_string($key) && $key > ':')) && isset($this->table->values[$key])) {
+            return $this->table->values[$key];
+        }
+
         $slot = $this->table->find($key);
         if (null === $slot) {
             throw KeyNotFoundException::fromKey($key);

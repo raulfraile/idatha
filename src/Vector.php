@@ -103,6 +103,10 @@ final class Vector implements Collection, \ArrayAccess
      */
     public function get(int $index): mixed
     {
+        if (isset($this->values[$index])) {
+            return $this->values[$index];
+        }
+        // it does not exist, or it is NULL
         $this->checkIndex($index);
 
         return $this->values[$index];

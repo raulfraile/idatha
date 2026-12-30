@@ -45,7 +45,7 @@ final class Table
         if (is_int($key)) {
             $slot = $key;
         } elseif (is_string($key)) {
-            $slot = 's'.$key;
+            $slot = $key > ':' ? $key : "\0s".$key;
         } elseif ($key instanceof Hashable) {
             return $this->findHashable($key, Hasher::hash($key));
         } else {
@@ -68,7 +68,7 @@ final class Table
         if (is_int($key)) {
             $slot = $key;
         } elseif (is_string($key)) {
-            $slot = 's'.$key;
+            $slot = $key > ':' ? $key : "\0s".$key;
         } else {
             $slot = Hasher::hash($key);
             if ($key instanceof Hashable) {
@@ -91,10 +91,15 @@ final class Table
      * @param TValue $value
      *
      * @phpstan-impure
+     *
+     * @return array-key Slot of the key
      */
-    public function set(mixed $key, mixed $value): void
+    public function set(mixed $key, mixed $value): int|string
     {
-        $this->values[$this->add($key)] = $value;
+        $slot = $this->add($key);
+        $this->values[$slot] = $value;
+
+        return $slot;
     }
 
     /**

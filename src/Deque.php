@@ -72,7 +72,10 @@ final class Deque implements Collection
      */
     public function popFront(): mixed
     {
-        $value = $this->peekFront();
+        if ($this->first === $this->next) {
+            throw new EmptyCollectionException('The deque is empty');
+        }
+        $value = $this->values[$this->first];
         unset($this->values[$this->first++]);
 
         return $value;
@@ -89,7 +92,10 @@ final class Deque implements Collection
      */
     public function popBack(): mixed
     {
-        $value = $this->peekBack();
+        if ($this->first === $this->next) {
+            throw new EmptyCollectionException('The deque is empty');
+        }
+        $value = $this->values[$this->next - 1];
         unset($this->values[--$this->next]);
 
         return $value;

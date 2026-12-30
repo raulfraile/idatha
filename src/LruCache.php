@@ -83,8 +83,7 @@ final class LruCache implements Collection
         } elseif (null !== $this->oldest && count($this->table->keys) >= $this->capacity) {
             $this->removeSlot($this->oldest);
         }
-        $this->table->set($key, $value);
-        $this->link($slot ?? $this->table->find($key) ?? throw new \LogicException('The hash of the key has changed'));
+        $this->link($this->table->set($key, $value));
 
         return $this;
     }

@@ -17,7 +17,10 @@ namespace Idatha\Internal;
  */
 final class SortedTable
 {
-    private const int BLOCK_SIZE = 512;
+    /**
+     * Moving the keys of a block is the slowest part. With smaller blocks, there would be too many of them.
+     */
+    private const int BLOCK_SIZE = 128;
 
     /**
      * There are not any empty blocks.
@@ -289,12 +292,18 @@ final class SortedTable
             return [0, 0, false];
         }
 
+        // calling a method for each comparison would be slower
+        $compare = $this->compare;
+        $isString = is_string($key);
+
         // last block that starts with the key, or with one that goes before it
         $block = 0;
         $high = count($this->keys) - 1;
         while ($block < $high) {
             $middle = ($block + $high + 1) >> 1;
-            if ($this->compare($this->keys[$middle][0], $key) <= 0) {
+            $current = $this->keys[$middle][0];
+            $result = null !== $compare ? $compare($current, $key) : ($isString && is_string($current) ? strcmp($current, $key) : $current <=> $key);
+            if ($result <= 0) {
                 $block = $middle;
             } else {
                 $high = $middle - 1;
@@ -306,7 +315,8 @@ final class SortedTable
         $high = count($keys);
         while ($low < $high) {
             $middle = ($low + $high) >> 1;
-            $result = $this->compare($keys[$middle], $key);
+            $current = $keys[$middle];
+            $result = null !== $compare ? $compare($current, $key) : ($isString && is_string($current) ? strcmp($current, $key) : $current <=> $key);
             if (0 === $result) {
                 return [max(0, $block), max(0, $middle), true];
             }
