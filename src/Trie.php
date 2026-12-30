@@ -31,7 +31,7 @@ final class Trie implements Collection
     public function __construct(iterable $values = [])
     {
         /** @var SortedTable<string, TValue> $table */
-        $table = new SortedTable(strcmp(...), true);
+        $table = new SortedTable(null, true);
         $this->table = $table;
         $this->setAll($values);
     }
@@ -218,7 +218,7 @@ final class Trie implements Collection
     public function clear(): static
     {
         /** @var SortedTable<string, TValue> $table */
-        $table = new SortedTable(strcmp(...), true);
+        $table = new SortedTable(null, true);
         $this->table = $table;
 
         return $this;

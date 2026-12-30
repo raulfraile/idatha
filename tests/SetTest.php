@@ -14,7 +14,7 @@ final class SetTest extends TestCase
         $object = new \stdClass();
         $resource = fopen('php://memory', 'r');
         $values = [
-            1, '1', 1.0, true, 0, '', 0.5, false, null, 'n', 's1', 'bt', NAN, INF, PHP_INT_MIN, '01', "\0",
+            1, '1', 1.0, true, 0, '', 0.5, false, null, 'n', 's1', 'bt', NAN, INF, PHP_INT_MIN, '01', "\0", ':', ':a', '9', 9, '-5', -5, "\0n", "\0s1", "\0i5", "\0hi1", 'é', "\xFF", [5], ["\0i5"],
             $object, new \stdClass(), $resource, static fn(): int => 1,
             [], [1], ['1'], [[1]], [1, 2], [2 => 1], ['a' => 1, 'b' => 2], ['b' => 2, 'a' => 1], [$object], [new \stdClass()], ['1:' => '2'], ['1' => ':2'],
         ];

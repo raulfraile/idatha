@@ -28,23 +28,30 @@ $map = new Map();
 $map->set(new DateTimeImmutable('2026-01-01'), 'New Year'); // keys of any type
 ```
 
-## Structures
+## Which one do I need?
 
-| Class | What it is |
-|---|---|
-| `Vector` | List of values, with positions |
-| `Stack` | The last value added is the first one to go out |
-| `Queue` | The first value added is the first one to go out |
-| `Deque` | Queue with two ends |
-| `PriorityQueue` | The value with the highest priority goes out first |
-| `Set` | Values without duplicates |
-| `Map` | Values with a key of any type |
-| `SortedSet`, `SortedMap` | Always in order, with ranges such as `between()`, `from()` and `upTo()` |
-| `BiMap` | Map that can also be searched by value |
-| `LruCache` | Map with a maximum size, which forgets the key that has not been used for the longest time |
-| `Trie` | Map of strings that can be searched by prefix, for example to complete words |
-| `IntervalTree` | Intervals, such as bookings, with quick searches of those that overlap |
-| `DisjointSet` | Groups of values that can be joined, to know whether two of them are connected |
+| I need... | Use | Documentation |
+|---|---|---|
+| Values without duplicates, or to know quickly whether a value exists | `Set` | [Basic](doc/basic.md#set) |
+| Keys that are objects, or that an array would change, such as `'1'` | `Map` | [Basic](doc/basic.md#map) |
+| A list with methods such as `map()` and `filter()` | `Vector` | [Basic](doc/basic.md#vector) |
+| The last value first, such as in "undo" | `Stack` | [Basic](doc/basic.md#stack) |
+| The first value first, such as in pending tasks | `Queue` | [Basic](doc/basic.md#queue) |
+| To add and remove values at both ends | `Deque` | [Basic](doc/basic.md#deque) |
+| The most important value first | `PriorityQueue` | [Basic](doc/basic.md#priorityqueue) |
+| Values always in order, or ranges of dates or prices | `SortedSet`, `SortedMap` | [Sorted](doc/sorted.md) |
+| To search by key and by value | `BiMap` | [Maps](doc/maps.md#bimap) |
+| To keep only the last results that were used | `LruCache` | [Maps](doc/maps.md#lrucache) |
+| To complete words, or to find a route by its start | `Trie` | [Search](doc/search.md#trie) |
+| To know which bookings or ranges overlap | `IntervalTree` | [Search](doc/search.md#intervaltree) |
+| To know whether two things are connected | `DisjointSet` | [Search](doc/search.md#disjointset) |
+| Categories, menus or comments with a parent | `Tree` | [Web](doc/web.md#tree) |
+| To group values, or several values for each key | `MultiMap` | [Web](doc/web.md#multimap) |
+| To count, and get the most common values | `Counter` | [Web](doc/web.md#counter) |
+| To sort tasks by their dependencies | `Graph` | [Web](doc/web.md#graph) |
+
+**Often, an array is enough.** It is faster for simple operations, and everybody knows it. Use an array for a short list, for
+a few keys that are strings, or for data that you only go over once. See the [benchmarks](doc/benchmarks.md).
 
 ```php
 use Idatha\BiMap;
@@ -86,7 +93,7 @@ $network->areJoined('laptop', 'printer'); // true
 - **Missing elements:** `get()`, `pop()` and `peek()` throw an exception. `Map::getOr()` returns another value instead.
 - **Loops:** `foreach` never removes the elements, and it is safe to change the structure inside the loop.
 - **Equality:** values are compared as `===` does, so `1` and `'1'` are different. Two objects are equal only if they are the
-  same one, unless they implement `Idatha\Hashable`:
+  same one, unless they implement [`Idatha\Hashable`](doc/equality.md):
 
 ```php
 final readonly class UserId implements Idatha\Hashable
@@ -111,7 +118,8 @@ $users->contains(new UserId(1)); // true
 ## Static analysis
 
 All the classes have generic types, such as `Map<string, int>`, for PHPStan and Psalm. They work at their strictest levels
-without any extension or configuration, and the tests of the library check it.
+without any extension or configuration, and the tests of the library check it. See
+[more details](doc/static-analysis.md).
 
 The types are known from the values. An empty structure gets its type from the property, or from a comment:
 

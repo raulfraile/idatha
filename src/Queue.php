@@ -61,7 +61,10 @@ final class Queue implements Collection
      */
     public function pop(): mixed
     {
-        $value = $this->peek();
+        if ($this->first === $this->next) {
+            throw new EmptyCollectionException('The queue is empty');
+        }
+        $value = $this->values[$this->first];
         unset($this->values[$this->first++]);
 
         return $value;

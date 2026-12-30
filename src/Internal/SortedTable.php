@@ -17,7 +17,10 @@ namespace Idatha\Internal;
  */
 final class SortedTable
 {
-    private const int BLOCK_SIZE = 512;
+    /**
+     * Moving the keys of a block is the slowest part. With smaller blocks, there would be too many of them.
+     */
+    private const int BLOCK_SIZE = 128;
 
     /**
      * There are not any empty blocks.
@@ -235,6 +238,60 @@ final class SortedTable
     }
 
     /**
+     * Gets the position of a key, or NULL if it does not exist.
+     *
+     * @param TKey $key
+     *
+     * @return int<0, max>|null
+     */
+    public function indexOf(mixed $key): ?int
+    {
+        [$block, $index, $found] = $this->search($key);
+        if (!$found) {
+            return null;
+        }
+        for ($i = 0; $i < $block; $i++) {
+            $index += count($this->keys[$i]);
+        }
+
+        return $index;
+    }
+
+    /**
+     * Copies some keys, from a position.
+     *
+     * @param int<0, max>      $offset
+     * @param int<0, max>|null $length
+     *
+     * @return self<TKey, TValue>
+     */
+    public function slice(int $offset, ?int $length): self
+    {
+        /** @var self<TKey, TValue> $result */
+        $result = new self($this->compare, $this->hasValues);
+        $length ??= $this->count;
+        foreach ($this->keys as $block => $keys) {
+            if ($result->count >= $length) {
+                break;
+            }
+            $size = count($keys);
+            if ($offset >= $size) {
+                $offset -= $size;
+                continue;
+            }
+            $part = array_slice($keys, $offset, $length - $result->count);
+            $result->keys[] = $part;
+            if ($this->hasValues) {
+                $result->values[] = array_slice($this->values[$block], $offset, $length - $result->count);
+            }
+            $result->count += count($part);
+            $offset = 0;
+        }
+
+        return $result;
+    }
+
+    /**
      * @return list<TKey>
      */
     public function getKeys(): array
@@ -289,12 +346,18 @@ final class SortedTable
             return [0, 0, false];
         }
 
+        // calling a method for each comparison would be slower
+        $compare = $this->compare;
+        $isString = is_string($key);
+
         // last block that starts with the key, or with one that goes before it
         $block = 0;
         $high = count($this->keys) - 1;
         while ($block < $high) {
             $middle = ($block + $high + 1) >> 1;
-            if ($this->compare($this->keys[$middle][0], $key) <= 0) {
+            $current = $this->keys[$middle][0];
+            $result = null !== $compare ? $compare($current, $key) : ($isString && is_string($current) ? strcmp($current, $key) : $current <=> $key);
+            if ($result <= 0) {
                 $block = $middle;
             } else {
                 $high = $middle - 1;
@@ -306,7 +369,8 @@ final class SortedTable
         $high = count($keys);
         while ($low < $high) {
             $middle = ($low + $high) >> 1;
-            $result = $this->compare($keys[$middle], $key);
+            $current = $keys[$middle];
+            $result = null !== $compare ? $compare($current, $key) : ($isString && is_string($current) ? strcmp($current, $key) : $current <=> $key);
             if (0 === $result) {
                 return [max(0, $block), max(0, $middle), true];
             }

@@ -76,6 +76,11 @@ final class Set implements Collection
 
     public function contains(mixed $value): bool
     {
+        // faster way for the most common keys
+        if (is_int($value) || (is_string($value) && $value > ':')) {
+            return isset($this->table->keys[$value]);
+        }
+
         return null !== $this->table->find($value);
     }
 
