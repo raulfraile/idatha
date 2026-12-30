@@ -17,6 +17,7 @@ use Idatha\SortedMap;
 use Idatha\SortedSet;
 use Idatha\Stack;
 use Idatha\Trie;
+use Idatha\UniquePriorityQueue;
 use Idatha\Vector;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -31,7 +32,7 @@ final class CollectionTest extends TestCase
      */
     public static function getClasses(): iterable
     {
-        foreach ([Vector::class, Stack::class, Queue::class, Deque::class, Set::class, Map::class, PriorityQueue::class, SortedSet::class, SortedMap::class, BiMap::class, LruCache::class, Trie::class] as $class) {
+        foreach ([Vector::class, Stack::class, Queue::class, Deque::class, Set::class, Map::class, PriorityQueue::class, UniquePriorityQueue::class, SortedSet::class, SortedMap::class, BiMap::class, LruCache::class, Trie::class] as $class) {
             yield $class => [$class];
         }
     }
@@ -203,6 +204,32 @@ final class CollectionTest extends TestCase
     }
 
     /**
+     * @param class-string<Collection<mixed, mixed>> $class
+     */
+    #[DataProvider('getClasses')]
+    public function testEquals(string $class): void
+    {
+        $collection = self::create($class, [5, 6, 7]);
+        $this->assertTrue(self::create($class, [])->equals(self::create($class, [])));
+        $this->assertFalse($collection->equals(self::create($class, [])));
+        $this->assertFalse($collection->equals([5, 6, 7]));
+        $this->assertFalse($collection->equals(null));
+        $this->assertTrue($collection->equals($collection));
+        $this->assertTrue($collection->equals(clone $collection));
+        $this->assertTrue($collection->equals($this->copy($collection)));
+        $this->assertFalse($collection->equals(self::create($class, [5, 6, 8])));
+        $this->assertFalse($collection->equals(self::create($class, [5, 6])));
+        $this->assertFalse(self::create($class, [5, 6])->equals($collection));
+
+        // what happened before does not matter
+        $other = clone $collection;
+        self::add($other, 8);
+        $this->assertFalse($collection->equals($other));
+        self::remove($collection);
+        $this->assertTrue($collection->equals(unserialize(serialize($collection))));
+    }
+
+    /**
      * An exception of the library can be caught as any of them, or as the one of PHP.
      */
     public function testExceptions(): void
@@ -255,7 +282,7 @@ final class CollectionTest extends TestCase
     {
         match (true) {
             $collection instanceof Vector, $collection instanceof Set, $collection instanceof SortedSet => $collection->add($value),
-            $collection instanceof Stack, $collection instanceof Queue, $collection instanceof PriorityQueue => $collection->push($value),
+            $collection instanceof Stack, $collection instanceof Queue, $collection instanceof PriorityQueue, $collection instanceof UniquePriorityQueue => $collection->push($value),
             $collection instanceof Deque => $collection->pushFront($value),
             $collection instanceof Map, $collection instanceof SortedMap, $collection instanceof BiMap, $collection instanceof LruCache => $collection->set($value, $value),
             $collection instanceof Trie => $collection->set((string) $value, $value),
@@ -274,7 +301,7 @@ final class CollectionTest extends TestCase
     {
         match (true) {
             $collection instanceof Vector => $collection->removeAt(0),
-            $collection instanceof Stack, $collection instanceof Queue, $collection instanceof PriorityQueue => $collection->pop(),
+            $collection instanceof Stack, $collection instanceof Queue, $collection instanceof PriorityQueue, $collection instanceof UniquePriorityQueue => $collection->pop(),
             $collection instanceof Deque => $collection->popBack(),
             $collection instanceof Set => $collection->remove($collection->toArray()[0]),
             $collection instanceof SortedSet => $collection->remove($collection->first()),

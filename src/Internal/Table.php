@@ -38,6 +38,11 @@ final class Table
     private array $collisions = [];
 
     /**
+     * Whether any key implements Hashable, or did.
+     */
+    private bool $hasHashables = false;
+
+    /**
      * Gets the slot of a key, or NULL if it does not exist.
      */
     public function find(mixed $key): int|string|null
@@ -72,6 +77,7 @@ final class Table
         } else {
             $slot = Hasher::hash($key);
             if ($key instanceof Hashable) {
+                $this->hasHashables = true;
                 $slot = $this->findHashable($key, $slot) ?? $this->createSlot($slot);
             }
         }
@@ -115,6 +121,100 @@ final class Table
     public static function append(self $table, mixed $key, mixed $value): void
     {
         $table->values[$table->add($key)][] = $value;
+    }
+
+    /**
+     * Adds several keys without values. It is faster than calling add() for each one.
+     *
+     * @param iterable<TKey> $keys
+     *
+     * @phpstan-impure
+     */
+    public function addAll(iterable $keys): void
+    {
+        foreach ($keys as $key) {
+            if (is_int($key)) {
+                $this->keys[$key] ??= $key;
+            } elseif (is_string($key)) {
+                $this->keys[$key > ':' ? $key : "\0s".$key] ??= $key;
+            } else {
+                $this->add($key);
+            }
+        }
+    }
+
+    /**
+     * Adds a number to the one of a key, which is 0 if it does not exist.
+     *
+     * @template TCounted
+     *
+     * @param self<TCounted, int<1, max>> $table
+     * @param TCounted                    $key
+     * @param int<1, max>                 $number
+     */
+    public static function increment(self $table, mixed $key, int $number): void
+    {
+        $slot = $table->add($key);
+        $table->values[$slot] = ($table->values[$slot] ?? 0) + $number;
+    }
+
+    /**
+     * Copies the table with only some of its keys.
+     *
+     * @param array<array-key, TKey> $keys Keys of this table, with their slots
+     *
+     * @return self<TKey, TValue>
+     */
+    public function withKeys(array $keys): self
+    {
+        $result = clone $this;
+        $result->keys = $keys;
+        if ([] !== $this->values) {
+            $result->values = array_intersect_key($this->values, $keys);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Copies the table with other values.
+     *
+     * @template TNew
+     *
+     * @param array<array-key, TNew> $values Value of each slot
+     *
+     * @return self<TKey, TNew>
+     */
+    public function withValues(array $values): self
+    {
+        /** @var self<TKey, TNew> $result */
+        $result = new self();
+        $result->keys = $this->keys;
+        $result->collisions = $this->collisions;
+        $result->hasHashables = $this->hasHashables;
+        $result->values = $values;
+
+        return $result;
+    }
+
+    /**
+     * Gets the keys, with their slots, that are in another table, or those that are not.
+     *
+     * @template TOtherKey
+     * @template TOtherValue
+     *
+     * @param self<TOtherKey, TOtherValue> $other
+     *
+     * @return array<array-key, TKey>
+     */
+    public function compareKeys(self $other, bool $exist): array
+    {
+        if ($this->hasHashables && $other->hasHashables) {
+            // equal objects may have different slots
+            return array_filter($this->keys, static fn(mixed $key): bool => (null !== $other->find($key)) === $exist);
+        }
+
+        return $exist ? array_intersect_key($this->keys, $other->keys) : array_diff_key($this->keys, $other->keys);
     }
 
     /**

@@ -61,9 +61,12 @@ final class SortedMap implements Collection
     {
         /** @var self<TPairKey, TPairValue> $map */
         $map = new self([], $compare);
+        $keys = $values = [];
         foreach ($pairs as [$key, $value]) {
-            $map->set($key, $value);
+            $keys[] = $key;
+            $values[] = $value;
         }
+        $map->table->setAll($keys, $values);
 
         return $map;
     }
@@ -90,9 +93,12 @@ final class SortedMap implements Collection
      */
     public function setAll(iterable $values): static
     {
+        $newKeys = $newValues = [];
         foreach ($values as $key => $value) {
-            $this->table->set($key, $value);
+            $newKeys[] = $key;
+            $newValues[] = $value;
         }
+        $this->table->setAll($newKeys, $newValues);
 
         return $this;
     }
@@ -236,7 +242,7 @@ final class SortedMap implements Collection
      */
     public function keys(): SortedSet
     {
-        return new SortedSet($this->table->getKeys(), $this->table->compare);
+        return SortedSet::fromTable($this->table->withoutValues());
     }
 
     /**
@@ -257,7 +263,7 @@ final class SortedMap implements Collection
     #[\Override]
     public function toPairs(): array
     {
-        return array_map(static fn(mixed $key, mixed $value): array => [$key, $value], $this->table->getKeys(), $this->table->getValues());
+        return array_map(null, $this->table->getKeys(), $this->table->getValues());
     }
 
     /**
@@ -283,11 +289,15 @@ final class SortedMap implements Collection
      */
     public function map(callable $callback): self
     {
-        /** @var self<TKey, TResult> $result */
-        $result = new self([], $this->table->compare);
-        foreach ($this->toPairs() as [$key, $value]) {
-            $result->set($key, $callback($value, $key));
+        $keys = $this->table->getKeys();
+        $values = [];
+        foreach ($this->table->getValues() as $i => $value) {
+            $values[] = $callback($value, $keys[$i]);
         }
+
+        /** @var self<TKey, TResult> $result */
+        $result = new self();
+        $result->table = $this->table->createFrom($keys, $values);
 
         return $result;
     }
@@ -301,21 +311,40 @@ final class SortedMap implements Collection
      */
     public function filter(callable $callback): self
     {
-        /** @var self<TKey, TValue> $result */
-        $result = new self([], $this->table->compare);
-        foreach ($this->toPairs() as [$key, $value]) {
-            if ($callback($value, $key)) {
-                $result->set($key, $value);
+        $keys = $values = [];
+        $allValues = $this->table->getValues();
+        foreach ($this->table->getKeys() as $i => $key) {
+            if ($callback($allValues[$i], $key)) {
+                $keys[] = $key;
+                $values[] = $allValues[$i];
             }
         }
 
-        return $result;
+        return $this->createFrom($this->table->createFrom($keys, $values));
+    }
+
+    /**
+     * @return \Iterator<TKey, TValue>
+     */
+    #[\Override]
+    public function getIterator(): \Iterator
+    {
+        return self::iterate($this->table->getKeys(), $this->table->getValues());
     }
 
     #[\Override]
     public function count(): int
     {
         return $this->table->count;
+    }
+
+    /**
+     * Checks whether the other map has the same keys, with the comparison of this one, and the same values.
+     */
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        return $other instanceof self && $this->table->equals($other->table);
     }
 
     #[\Override]
@@ -360,9 +389,7 @@ final class SortedMap implements Collection
         /** @var SortedTable<TKey, TValue> $table */
         $table = new SortedTable($data[1], true);
         $this->table = $table;
-        foreach ($data[0] as [$key, $value]) {
-            $this->table->set($key, $value);
-        }
+        $this->table->setAll(array_column($data[0], 0), array_column($data[0], 1));
     }
 
     /**

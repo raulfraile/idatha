@@ -85,6 +85,21 @@ trait Pairs
     }
 
     /**
+     * Goes over keys and values that have the same indexes.
+     *
+     * @param array<array-key, TKey>   $keys
+     * @param array<array-key, TValue> $values
+     *
+     * @return \Generator<TKey, TValue>
+     */
+    private static function iterate(array $keys, array $values): \Generator
+    {
+        foreach ($keys as $i => $key) {
+            yield $key => $values[$i];
+        }
+    }
+
+    /**
      * @param list<array{TKey, TValue}> $pairs
      *
      * @return \Generator<TKey, TValue>

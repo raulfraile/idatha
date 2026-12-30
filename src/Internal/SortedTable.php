@@ -23,6 +23,11 @@ final class SortedTable
     private const int BLOCK_SIZE = 128;
 
     /**
+     * Adding a key costs about the same as sorting this number of keys.
+     */
+    private const int BULK_RATIO = 4;
+
+    /**
      * There are not any empty blocks.
      *
      * @var list<list<TKey>>
@@ -87,6 +92,80 @@ final class SortedTable
                 array_splice($this->values, $block, 1, array_chunk($this->values[$block], intdiv(self::BLOCK_SIZE, 2) + 1));
             }
         }
+    }
+
+    /**
+     * Adds several keys, as set() does with each one. With many of them, sorting all once is much faster.
+     *
+     * @param list<TKey>   $keys
+     * @param list<TValue> $values Empty if the table does not have values
+     *
+     * @phpstan-impure
+     */
+    public function setAll(array $keys, array $values = []): void
+    {
+        if (count($keys) * self::BULK_RATIO < $this->count) {
+            foreach ($keys as $i => $key) {
+                $this->set($key, $values[$i] ?? null);
+            }
+
+            return;
+        }
+
+        if (0 !== $this->count) {
+            $keys = [...$this->getKeys(), ...$keys];
+            $values = [...$this->getValues(), ...$values];
+        }
+        $isExact = $this->sort($keys);
+
+        // the first key and the last value are kept
+        $newKeys = $newValues = [];
+        $last = null;
+        foreach ($keys as $i => $key) {
+            if ([] !== $newKeys && ($key === $last || (!$isExact && 0 === $this->compare($last, $key)))) {
+                array_pop($newValues);
+            } else {
+                $newKeys[] = $last = $key;
+            }
+            if ($this->hasValues) {
+                $newValues[] = $values[$i];
+            }
+        }
+        $this->fill($newKeys, $newValues);
+    }
+
+    /**
+     * Creates another table with the same comparison, from keys that are already in order and without duplicates.
+     *
+     * @template TNew
+     *
+     * @param list<TKey> $keys
+     * @param list<TNew> $values Empty if the table does not have values
+     *
+     * @return self<TKey, TNew>
+     */
+    public function createFrom(array $keys, array $values = []): self
+    {
+        /** @var self<TKey, TNew> $result */
+        $result = new self($this->compare, $this->hasValues);
+        $result->fill($keys, $values);
+
+        return $result;
+    }
+
+    /**
+     * Copies the keys, without their values.
+     *
+     * @return self<TKey, never>
+     */
+    public function withoutValues(): self
+    {
+        /** @var self<TKey, never> $result */
+        $result = new self($this->compare, false);
+        $result->keys = $this->keys;
+        $result->count = $this->count;
+
+        return $result;
     }
 
     /**
@@ -203,10 +282,11 @@ final class SortedTable
      *
      * @param array{TKey}|null $from
      * @param array{TKey}|null $to
+     * @param int|null         $limit Maximum number of keys
      *
      * @return self<TKey, TValue>
      */
-    public function range(?array $from, ?array $to): self
+    public function range(?array $from, ?array $to, bool $withoutTo = false, ?int $limit = null): self
     {
         /** @var self<TKey, TValue> $result */
         $result = new self($this->compare, $this->hasValues);
@@ -219,12 +299,13 @@ final class SortedTable
         $end = count($this->keys[$lastBlock]);
         if (null !== $to) {
             [$lastBlock, $end, $found] = $this->search($to[0]);
-            $end += $found ? 1 : 0;
+            $end += $found && !$withoutTo ? 1 : 0;
         }
 
-        for ($block = $firstBlock; $block <= $lastBlock; $block++) {
+        $limit ??= $this->count;
+        for ($block = $firstBlock; $block <= $lastBlock && $result->count < $limit; $block++) {
             $offset = $block === $firstBlock ? $start : 0;
-            $length = ($block === $lastBlock ? $end : count($this->keys[$block])) - $offset;
+            $length = min(($block === $lastBlock ? $end : count($this->keys[$block])) - $offset, $limit - $result->count);
             if ($length > 0) {
                 $result->keys[] = array_slice($this->keys[$block], $offset, $length);
                 if ($this->hasValues) {
@@ -308,27 +389,82 @@ final class SortedTable
     }
 
     /**
-     * Goes over the keys that start in a position.
+     * Checks whether another table has the same keys, in the same order, and the same values.
      *
-     * @param TKey $key
+     * @template TOtherKey
+     * @template TOtherValue
      *
-     * @return \Generator<int, array{TKey, TValue}>
+     * @param self<TOtherKey, TOtherValue> $other
      */
-    public function iterateFrom(mixed $key): \Generator
+    public function equals(self $other): bool
     {
-        [$block, $index] = $this->search($key);
-        for ($blocks = count($this->keys); $block < $blocks; $block++, $index = 0) {
-            for ($size = count($this->keys[$block]); $index < $size; $index++) {
-                yield [$this->keys[$block][$index], $this->values[$block][$index]];
+        if ($this->count !== $other->count) {
+            return false;
+        }
+        $otherKeys = $other->getKeys();
+        foreach ($this->getKeys() as $i => $key) {
+            // @phpstan-ignore argument.type (they may have other types, and then they are different)
+            if ($key !== $otherKeys[$i] && 0 !== $this->compare($key, $otherKeys[$i])) {
+                return false;
             }
         }
+
+        return Comparison::areListsEqual($this->getValues(), $other->getValues());
+    }
+
+    /**
+     * Sorts the keys and keeps their indexes.
+     *
+     * @param array<int, TKey> $keys
+     *
+     * @return bool Whether two keys are equal only if they are identical
+     */
+    private function sort(array &$keys): bool
+    {
+        if (null !== $this->compare) {
+            uasort($keys, $this->compare);
+
+            return false;
+        }
+
+        $integers = $strings = 0;
+        foreach ($keys as $key) {
+            if (is_int($key)) {
+                $integers++;
+            } elseif (is_string($key)) {
+                $strings++;
+            }
+        }
+        // the functions of PHP give the same order as Order, unless there are strings and other types
+        $count = count($keys);
+        if ($strings === $count) {
+            // @phpstan-ignore argument.type (they are strings)
+            asort($keys, SORT_STRING);
+        } elseif (0 === $strings) {
+            asort($keys);
+        } else {
+            uasort($keys, Order::compare(...));
+        }
+
+        return $strings === $count || $integers === $count;
+    }
+
+    /**
+     * @param list<TKey>   $keys
+     * @param list<TValue> $values
+     */
+    private function fill(array $keys, array $values): void
+    {
+        $this->count = count($keys);
+        $this->keys = array_chunk($keys, intdiv(self::BLOCK_SIZE, 2) + 1);
+        $this->values = array_chunk($values, intdiv(self::BLOCK_SIZE, 2) + 1);
     }
 
     /**
      * @param TKey $a
      * @param TKey $b
      */
-    private function compare(mixed $a, mixed $b): int
+    public function compare(mixed $a, mixed $b): int
     {
         return null === $this->compare ? Order::compare($a, $b) : ($this->compare)($a, $b);
     }

@@ -6,6 +6,7 @@ namespace Idatha;
 
 use Idatha\Exception\EmptyCollectionException;
 use Idatha\Exception\IndexNotFoundException;
+use Idatha\Internal\Comparison;
 use Idatha\Internal\Hasher;
 
 /**
@@ -292,6 +293,12 @@ final class Vector implements Collection, \ArrayAccess
     public function count(): int
     {
         return count($this->values);
+    }
+
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        return $other instanceof self && Comparison::areListsEqual($this->values, $other->values);
     }
 
     #[\Override]
