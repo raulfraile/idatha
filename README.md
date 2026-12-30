@@ -6,8 +6,14 @@
 
 Data structures for PHP, with the same simple API in all of them. It does not need any extension.
 
+It needs PHP 8.4 or later:
+
+```bash
+composer require raulfraile/idatha
+```
+
 > [!NOTE]
-> Idatha is being written again from scratch, and it does not have any stable version yet.
+> Until version 1.0, the API may change in a minor version, such as 0.2. The [changelog](CHANGELOG.md) explains the changes.
 
 ```php
 use Idatha\Map;
