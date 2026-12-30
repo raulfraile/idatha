@@ -1,0 +1,17 @@
+<?php
+
+/**
+ * Function of PHPStan that Psalm does not know.
+ */
+
+namespace PHPStan\Testing;
+
+/**
+ * @param string $type
+ * @param mixed $value
+ *
+ * @return void
+ *
+ * @psalm-pure
+ */
+function assertType($type, $value) {}
