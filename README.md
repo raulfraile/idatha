@@ -39,6 +39,7 @@ $map->set(new DateTimeImmutable('2026-01-01'), 'New Year'); // keys of any type
 | The first value first, such as in pending tasks | `Queue` | [Basic](doc/basic.md#queue) |
 | To add and remove values at both ends | `Deque` | [Basic](doc/basic.md#deque) |
 | The most important value first | `PriorityQueue` | [Basic](doc/basic.md#priorityqueue) |
+| The same, but the priorities can change | `UniquePriorityQueue` | [Basic](doc/basic.md#uniquepriorityqueue) |
 | Values always in order, or ranges of dates or prices | `SortedSet`, `SortedMap` | [Sorted](doc/sorted.md) |
 | To search by key and by value | `BiMap` | [Maps](doc/maps.md#bimap) |
 | To keep only the last results that were used | `LruCache` | [Maps](doc/maps.md#lrucache) |

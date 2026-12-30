@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Idatha;
 
 use Idatha\Exception\KeyNotFoundException;
+use Idatha\Internal\Comparison;
 use Idatha\Internal\Pairs;
 use Idatha\Internal\Table;
 
@@ -170,6 +171,15 @@ final class LruCache implements Collection
     public function count(): int
     {
         return count($this->table->keys);
+    }
+
+    /**
+     * Checks whether the other cache has the same keys and values. Their last use is not compared.
+     */
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        return $other instanceof self && Comparison::areTablesEqual($this->table, $other->table);
     }
 
     #[\Override]

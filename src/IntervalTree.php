@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Idatha;
 
+use Idatha\Internal\Comparison;
 use Idatha\Internal\Hasher;
 use Idatha\Internal\Order;
 
@@ -140,6 +141,27 @@ final class IntervalTree implements Collection
     public function count(): int
     {
         return count($this->sorted) + count($this->pending);
+    }
+
+    /**
+     * Checks whether the other tree has the same intervals. Those with the same points must have been added in the same order.
+     */
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        if (!$other instanceof self || $this->count() !== $other->count()) {
+            return false;
+        }
+        $otherIntervals = $other->toArray();
+        foreach ($this->toArray() as $i => $interval) {
+            $otherInterval = $otherIntervals[$i];
+            if (0 !== $this->compare($interval->from, $otherInterval->from) || 0 !== $this->compare($interval->to, $otherInterval->to)
+                || !Comparison::areEqual($interval->value, $otherInterval->value)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     #[\Override]

@@ -78,6 +78,21 @@ Run them with `php -d memory_limit=2G benchmarks/run.php`, or only some of them 
 | **`SortedSet`** | 2.8 µs | 3.4 µs | 4.6 µs |
 | Array, with `sort()` after adding | 4.5 µs | 937 µs | 208 ms |
 
+### Create from values without order: `new SortedSet()`
+
+| Elements | 100 | 10,000 | 1,000,000 |
+|---|---:|---:|---:|
+| Array, with `array_unique()` and `sort()` | 8.2 µs | 1.8 ms | 413 ms |
+| **`SortedSet`** | 15 µs | 2.1 ms | 361 ms |
+| `SortedSet`, adding them one by one | 123 µs | 20 ms | 3280 ms |
+
+### Change a priority and get the first value: `UniquePriorityQueue::push()` and `peek()`
+
+| Elements | 100 | 10,000 | 1,000,000 |
+|---|---:|---:|---:|
+| Array, going over all of them | 623 ns | 50 µs | 17 ms |
+| **`UniquePriorityQueue`** | 1.5 µs | 1.7 µs | 2.1 µs |
+
 ### Add when it is full: `LruCache::set()`
 
 | Elements | 100 | 10,000 | 1,000,000 |

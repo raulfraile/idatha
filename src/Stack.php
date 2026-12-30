@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Idatha;
 
 use Idatha\Exception\EmptyCollectionException;
+use Idatha\Internal\Comparison;
 
 /**
  * The last value added is the first one to go out (LIFO).
@@ -82,6 +83,12 @@ final class Stack implements Collection
     public function count(): int
     {
         return count($this->values);
+    }
+
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        return $other instanceof self && Comparison::areListsEqual($this->values, $other->values);
     }
 
     #[\Override]

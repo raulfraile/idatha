@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Idatha;
 
+use Idatha\Internal\Comparison;
 use Idatha\Internal\Hasher;
 use Idatha\Internal\Pairs;
 use Idatha\Internal\Table;
@@ -196,6 +197,12 @@ final class MultiMap implements Collection
     }
 
     #[\Override]
+    public function equals(mixed $other): bool
+    {
+        return $other instanceof self && Comparison::areTablesEqual($this->table, $other->table, Comparison::areListsEqual(...));
+    }
+
+    #[\Override]
     public function isEmpty(): bool
     {
         return [] === $this->table->keys;
@@ -231,7 +238,7 @@ final class MultiMap implements Collection
     #[\Override]
     public function getIterator(): \Iterator
     {
-        return self::iterate($this->toPairs());
+        return self::iterateVectors($this->toPairs());
     }
 
     public function __clone()
@@ -263,7 +270,7 @@ final class MultiMap implements Collection
      *
      * @return \Generator<TKey, Vector<TValue>>
      */
-    private static function iterate(array $pairs): \Generator
+    private static function iterateVectors(array $pairs): \Generator
     {
         foreach ($pairs as [$key, $values]) {
             yield $key => new Vector($values);

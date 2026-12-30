@@ -47,9 +47,11 @@ final class Trie implements Collection
     {
         /** @var self<string> $trie */
         $trie = new self();
+        $list = [];
         foreach ($words as $word) {
-            $trie->set($word, $word);
+            $list[] = $word;
         }
+        $trie->table->setAll($list, $list);
 
         return $trie;
     }
@@ -75,9 +77,12 @@ final class Trie implements Collection
      */
     public function setAll(iterable $values): static
     {
+        $newKeys = $newValues = [];
         foreach ($values as $key => $value) {
-            $this->table->set((string) $key, $value);
+            $newKeys[] = (string) $key;
+            $newValues[] = $value;
         }
+        $this->table->setAll($newKeys, $newValues);
 
         return $this;
     }
@@ -136,20 +141,8 @@ final class Trie implements Collection
      */
     public function startingWith(string $prefix, ?int $limit = null): self
     {
-        /** @var self<TValue> $result */
-        $result = new self();
-        if (0 === $limit) {
-            return $result;
-        }
-        foreach ($this->table->iterateFrom($prefix) as [$key, $value]) {
-            if (!str_starts_with($key, $prefix)) {
-                break;
-            }
-            $result->table->set($key, $value);
-            if ($result->table->count === $limit) {
-                break;
-            }
-        }
+        $result = clone $this;
+        $result->table = $this->table->range([$prefix], self::getEnd($prefix), true, $limit);
 
         return $result;
     }
@@ -159,11 +152,7 @@ final class Trie implements Collection
      */
     public function hasPrefix(string $prefix): bool
     {
-        foreach ($this->table->iterateFrom($prefix) as [$key]) {
-            return str_starts_with($key, $prefix);
-        }
-
-        return false;
+        return 0 !== $this->table->range([$prefix], self::getEnd($prefix), true, 1)->count;
     }
 
     /**
@@ -203,6 +192,12 @@ final class Trie implements Collection
     public function count(): int
     {
         return $this->table->count;
+    }
+
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        return $other instanceof self && $this->table->equals($other->table);
     }
 
     #[\Override]
@@ -290,5 +285,17 @@ final class Trie implements Collection
         foreach ($keys as $i => $key) {
             yield $key => $values[$i];
         }
+    }
+
+    /**
+     * Gets a list with the first string that goes after all the ones with a prefix, or NULL if there is not any.
+     *
+     * @return array{string}|null
+     */
+    private static function getEnd(string $prefix): ?array
+    {
+        $prefix = rtrim($prefix, "\xff");
+
+        return '' === $prefix ? null : [substr($prefix, 0, -1).chr((ord($prefix[-1]) + 1) & 0xFF)];
     }
 }

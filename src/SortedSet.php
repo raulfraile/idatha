@@ -38,6 +38,24 @@ final class SortedSet implements Collection
     }
 
     /**
+     * @internal
+     *
+     * @template TNew
+     *
+     * @param SortedTable<TNew, never> $table
+     *
+     * @return self<TNew>
+     */
+    public static function fromTable(SortedTable $table): self
+    {
+        /** @var self<TNew> $set */
+        $set = new self();
+        $set->table = $table;
+
+        return $set;
+    }
+
+    /**
      * Adds a value, if it does not exist.
      *
      * @param T $value
@@ -58,9 +76,7 @@ final class SortedSet implements Collection
      */
     public function addAll(iterable $values): static
     {
-        foreach ($values as $value) {
-            $this->table->set($value);
-        }
+        $this->table->setAll(is_array($values) ? array_values($values) : iterator_to_array($values, false));
 
         return $this;
     }
@@ -261,13 +277,22 @@ final class SortedSet implements Collection
      */
     public function filter(callable $callback): self
     {
-        return new self(array_filter($this->toArray(), $callback), $this->table->compare);
+        return $this->createFrom($this->table->createFrom(array_values(array_filter($this->toArray(), $callback))));
     }
 
     #[\Override]
     public function count(): int
     {
         return $this->table->count;
+    }
+
+    /**
+     * Checks whether the other set has the same values, with the comparison of this one.
+     */
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        return $other instanceof self && $this->table->equals($other->table);
     }
 
     #[\Override]

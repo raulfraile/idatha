@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Idatha;
 
 use Idatha\Exception\EmptyCollectionException;
+use Idatha\Internal\Comparison;
 use Idatha\Internal\Heap;
 
 /**
@@ -136,6 +137,15 @@ final class PriorityQueue implements Collection
     public function count(): int
     {
         return max(0, $this->heap->count());
+    }
+
+    /**
+     * Checks whether the other queue has the same values, in the same order. The priorities are not compared.
+     */
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        return $other instanceof self && Comparison::areListsEqual($this->toArray(), $other->toArray());
     }
 
     #[\Override]

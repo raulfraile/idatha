@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Idatha;
 
 use Idatha\Exception\KeyNotFoundException;
+use Idatha\Internal\Comparison;
 use Idatha\Internal\Pairs;
 use Idatha\Internal\Table;
 
@@ -200,11 +201,15 @@ final class Map implements Collection, \ArrayAccess
      */
     public function map(callable $callback): self
     {
+        $keys = $this->table->keys;
+        $values = [];
+        foreach ($this->table->values as $slot => $value) {
+            $values[$slot] = $callback($value, $keys[$slot]);
+        }
+
         /** @var self<TKey, TResult> $result */
         $result = new self();
-        foreach ($this->toPairs() as [$key, $value]) {
-            $result->set($key, $callback($value, $key));
-        }
+        $result->table = $this->table->withValues($values);
 
         return $result;
     }
@@ -218,13 +223,14 @@ final class Map implements Collection, \ArrayAccess
      */
     public function filter(callable $callback): self
     {
-        /** @var self<TKey, TValue> $result */
-        $result = new self();
-        foreach ($this->toPairs() as [$key, $value]) {
-            if ($callback($value, $key)) {
-                $result->set($key, $value);
+        $keys = $this->table->keys;
+        foreach ($this->table->values as $slot => $value) {
+            if (!$callback($value, $keys[$slot])) {
+                unset($keys[$slot]);
             }
         }
+        $result = clone $this;
+        $result->table = $this->table->withKeys($keys);
 
         return $result;
     }
@@ -233,6 +239,12 @@ final class Map implements Collection, \ArrayAccess
     public function count(): int
     {
         return count($this->table->keys);
+    }
+
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        return $other instanceof self && Comparison::areTablesEqual($this->table, $other->table);
     }
 
     #[\Override]
@@ -322,19 +334,6 @@ final class Map implements Collection, \ArrayAccess
         $this->table = new Table();
         foreach ($data as [$key, $value]) {
             $this->table->set($key, $value);
-        }
-    }
-
-    /**
-     * @param array<array-key, TKey>   $keys
-     * @param array<array-key, TValue> $values
-     *
-     * @return \Generator<TKey, TValue>
-     */
-    private static function iterate(array $keys, array $values): \Generator
-    {
-        foreach ($keys as $slot => $key) {
-            yield $key => $values[$slot];
         }
     }
 }

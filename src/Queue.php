@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Idatha;
 
 use Idatha\Exception\EmptyCollectionException;
+use Idatha\Internal\Comparison;
 
 /**
  * The first value added is the first one to go out (FIFO).
@@ -90,6 +91,12 @@ final class Queue implements Collection
     public function count(): int
     {
         return max(0, $this->next - $this->first);
+    }
+
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        return $other instanceof self && Comparison::areListsEqual($this->toArray(), $other->toArray());
     }
 
     #[\Override]

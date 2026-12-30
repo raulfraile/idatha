@@ -119,6 +119,31 @@ functions cannot be serialized, as PHP does not support it.
 | `push()`, `pop()` | log n |
 | `foreach`, `toArray()` | n log n |
 
+## UniquePriorityQueue
+
+A `PriorityQueue` without duplicates, in which the priorities can be changed. If the value already exists, `push()` only
+changes its priority:
+
+```php
+use Idatha\UniquePriorityQueue;
+
+$patients = new UniquePriorityQueue();
+$patients->push('Ana', priority: 1)->push('Luis', priority: 5)->push('Eva', priority: 3);
+$patients->push('Ana', priority: 9)->remove('Luis');
+$patients->toArray();                // ['Ana', 'Eva']
+$patients->priorityOf('Eva');        // 3
+```
+
+With a new priority, a value goes after the others that have the same one. If the priority does not change, it keeps its
+place. The constructor accepts the same functions as `PriorityQueue`, which is faster and uses less memory if you do not need
+any of this.
+
+| Operation | Cost |
+|---|---|
+| `peek()`, `peekPriority()`, `priorityOf()`, `contains()`, `count()` | 1 |
+| `push()`, `pop()`, `remove()` | log n, on average |
+| `foreach`, `toArray()` | n log n |
+
 ## Set
 
 Values without duplicates, in the order in which they were added.

@@ -21,6 +21,7 @@ use Idatha\Set;
 use Idatha\SortedSet;
 use Idatha\Stack;
 use Idatha\Trie;
+use Idatha\UniquePriorityQueue;
 use Idatha\Vector;
 
 require __DIR__.'/../vendor/autoload.php';
@@ -331,6 +332,65 @@ $benchmarks = [
                     $array[] = $value;
                     sort($array);
                     array_splice($array, (int) array_search($value, $array, true), 1);
+                }
+            };
+        },
+    ],
+    'Create from values without order: `new SortedSet()`' => [
+        'Array, with `array_unique()` and `sort()`' => static function (int $n): \Closure {
+            $values = array_map(static fn(int $i): int => $i * 7919 % $n, range(0, $n - 1));
+
+            return static function (int $times) use ($values): void {
+                for ($i = 0; $i < $times; $i++) {
+                    $array = array_unique($values);
+                    sort($array);
+                }
+            };
+        },
+        '**`SortedSet`**' => static function (int $n): \Closure {
+            $values = array_map(static fn(int $i): int => $i * 7919 % $n, range(0, $n - 1));
+
+            return static function (int $times) use ($values): void {
+                for ($i = 0; $i < $times; $i++) {
+                    new SortedSet($values);
+                }
+            };
+        },
+        '`SortedSet`, adding them one by one' => static function (int $n): \Closure {
+            $values = array_map(static fn(int $i): int => $i * 7919 % $n, range(0, $n - 1));
+
+            return static function (int $times) use ($values): void {
+                for ($i = 0; $i < $times; $i++) {
+                    /** @var SortedSet<int> $set */
+                    $set = new SortedSet();
+                    foreach ($values as $value) {
+                        $set->add($value);
+                    }
+                }
+            };
+        },
+    ],
+    'Change a priority and get the first value: `UniquePriorityQueue::push()` and `peek()`' => [
+        'Array, going over all of them' => static function (int $n): \Closure {
+            $array = range(0, $n - 1);
+            $next = $n;
+
+            return static function (int $times) use ($array, $n, &$next): void {
+                for ($i = 0; $i < $times; $i++) {
+                    $array[$i * 7919 % $n] = $next++;
+                    $first = array_search(max($array), $array, true);
+                }
+            };
+        },
+        '**`UniquePriorityQueue`**' => static function (int $n): \Closure {
+            $queue = new UniquePriorityQueue(range(0, $n - 1));
+            // the priority must be always a new one
+            $next = $n;
+
+            return static function (int $times) use ($queue, $n, &$next): void {
+                for ($i = 0; $i < $times; $i++) {
+                    $queue->push($i * 7919 % $n, $next++);
+                    $queue->peek();
                 }
             };
         },

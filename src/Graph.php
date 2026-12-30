@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Idatha;
 
 use Idatha\Exception\CycleException;
+use Idatha\Internal\Comparison;
 use Idatha\Internal\Table;
 
 /**
@@ -261,6 +262,28 @@ final class Graph implements Collection
     public function count(): int
     {
         return count($this->table->keys);
+    }
+
+    /**
+     * Checks whether the other graph has the same values and connections, in any order.
+     */
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        if (!$other instanceof self || !Comparison::areTablesEqual($this->table, $other->table)) {
+            return false;
+        }
+        $connections = $this->connections();
+        if (count($connections) !== count($other->connections())) {
+            return false;
+        }
+        foreach ($connections as [$from, $to]) {
+            if (!$other->isConnected($from, $to)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     #[\Override]

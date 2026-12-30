@@ -6,6 +6,7 @@ namespace Idatha;
 
 use Idatha\Exception\DuplicateValueException;
 use Idatha\Exception\KeyNotFoundException;
+use Idatha\Internal\Comparison;
 use Idatha\Internal\Pairs;
 use Idatha\Internal\Table;
 
@@ -253,6 +254,12 @@ final class BiMap implements Collection
     public function count(): int
     {
         return count($this->values->keys);
+    }
+
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        return $other instanceof self && Comparison::areTablesEqual($this->values, $other->values);
     }
 
     #[\Override]

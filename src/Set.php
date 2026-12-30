@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Idatha;
 
+use Idatha\Internal\Comparison;
 use Idatha\Internal\Table;
 
 /**
@@ -52,9 +53,7 @@ final class Set implements Collection
      */
     public function addAll(iterable $values): static
     {
-        foreach ($values as $value) {
-            $this->table->add($value);
-        }
+        $this->table->addAll($values);
 
         return $this;
     }
@@ -97,8 +96,11 @@ final class Set implements Collection
     {
         /** @var self<T|TOther> $result */
         $result = new self();
+        /** @var Table<T|TOther, never> $table */
+        $table = clone $this->table;
+        $result->table = $table;
 
-        return $result->addAll($this->table->keys)->addAll($other);
+        return $result->addAll($other->table->keys);
     }
 
     /**
@@ -112,7 +114,7 @@ final class Set implements Collection
      */
     public function intersection(self $other): self
     {
-        return $this->filter($other->contains(...));
+        return $this->withKeys($this->table->compareKeys($other->table, true));
     }
 
     /**
@@ -126,7 +128,7 @@ final class Set implements Collection
      */
     public function difference(self $other): self
     {
-        return $this->filter(static fn(mixed $value): bool => !$other->contains($value));
+        return $this->withKeys($this->table->compareKeys($other->table, false));
     }
 
     /**
@@ -156,18 +158,6 @@ final class Set implements Collection
     }
 
     /**
-     * Checks whether both sets have the same values, in any order.
-     *
-     * @template TOther
-     *
-     * @param self<TOther> $other
-     */
-    public function equals(self $other): bool
-    {
-        return count($this) === count($other) && $this->isSubsetOf($other);
-    }
-
-    /**
      * @template TResult
      *
      * @param callable(T): TResult $callback
@@ -194,21 +184,19 @@ final class Set implements Collection
      */
     public function filter(callable $callback): self
     {
-        /** @var self<T> $result */
-        $result = new self();
-        foreach ($this->table->keys as $value) {
-            if ($callback($value)) {
-                $result->add($value);
-            }
-        }
-
-        return $result;
+        return $this->withKeys(array_filter($this->table->keys, $callback));
     }
 
     #[\Override]
     public function count(): int
     {
         return count($this->table->keys);
+    }
+
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        return $other instanceof self && Comparison::areTablesEqual($this->table, $other->table);
     }
 
     #[\Override]
@@ -282,5 +270,18 @@ final class Set implements Collection
     public function __debugInfo(): array
     {
         return $this->toArray();
+    }
+
+    /**
+     * @param array<array-key, T> $keys Values of this set, with their slots
+     *
+     * @return self<T>
+     */
+    private function withKeys(array $keys): self
+    {
+        $result = clone $this;
+        $result->table = $this->table->withKeys($keys);
+
+        return $result;
     }
 }

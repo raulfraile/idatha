@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Idatha;
 
+use Idatha\Internal\Comparison;
 use Idatha\Internal\Table;
 
 /**
@@ -155,6 +156,34 @@ final class DisjointSet implements Collection
     public function count(): int
     {
         return count($this->table->keys);
+    }
+
+    /**
+     * Checks whether the other set has the same values, in the same groups.
+     */
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        if (!$other instanceof self || !Comparison::areTablesEqual($this->table, $other->table)) {
+            return false;
+        }
+        // a group of this set must be always the same one of the other set, and the opposite
+        $groups = $otherGroups = [];
+        foreach ($this->table->keys as $slot => $value) {
+            $otherSlot = $other->table->find($value);
+            if (null === $otherSlot) {
+                return false;
+            }
+            $root = $this->findRoot($slot);
+            $otherRoot = $other->findRoot($otherSlot);
+            $groups[$root] ??= $otherRoot;
+            $otherGroups[$otherRoot] ??= $root;
+            if ($groups[$root] !== $otherRoot || $otherGroups[$otherRoot] !== $root) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     #[\Override]

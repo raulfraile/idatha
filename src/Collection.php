@@ -19,6 +19,13 @@ interface Collection extends \Countable, \IteratorAggregate, \JsonSerializable
     public function isEmpty(): bool;
 
     /**
+     * Checks whether the other value is the same type of structure, with equal elements.
+     *
+     * The order matters if the structure has its own one, such as a vector or a queue, but not in sets and maps.
+     */
+    public function equals(mixed $other): bool;
+
+    /**
      * Removes all the elements.
      *
      * @phpstan-impure

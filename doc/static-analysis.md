@@ -12,7 +12,7 @@ The library works with PHPStan and Psalm at their strictest levels, without any 
 | `Map`, `SortedMap`, `BiMap`, `LruCache`, `Tree` | `Map<string, User>` |
 | `MultiMap` | `MultiMap<string, Error>`, with the type of each value |
 | `Trie` | `Trie<User>`, as the keys are always strings |
-| `PriorityQueue` | `PriorityQueue<Task, int>`, with the type of the priorities |
+| `PriorityQueue`, `UniquePriorityQueue` | `PriorityQueue<Task, int>`, with the type of the priorities |
 | `IntervalTree` | `IntervalTree<DateTimeImmutable, Booking>` |
 
 A function that only reads can accept any structure with the interface `Collection<TKey, TValue>`.

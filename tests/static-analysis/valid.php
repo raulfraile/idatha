@@ -30,6 +30,7 @@ use Idatha\SortedSet;
 use Idatha\Stack;
 use Idatha\Tree;
 use Idatha\Trie;
+use Idatha\UniquePriorityQueue;
 use Idatha\Vector;
 
 use function PHPStan\Testing\assertType;
@@ -405,11 +406,24 @@ final class Site
     /** @var Graph<string> */
     public Graph $links;
 
+    /** @var UniquePriorityQueue<string, int> */
+    public UniquePriorityQueue $tasks;
+
     public function __construct()
     {
         $this->menu = new Tree();
         $this->errors = new MultiMap();
         $this->visits = new Counter();
         $this->links = new Graph();
+        $this->tasks = new UniquePriorityQueue();
+    }
+
+    public function getTaskPriority(string $task): int
+    {
+        $first = $this->tasks->push($task, 5)->peek();
+        /** @psalm-check-type-exact $first = string */
+        assertType('string', $first);
+
+        return $this->links->equals(new Graph()) ? 0 : $this->tasks->priorityOf($task);
     }
 }

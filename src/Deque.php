@@ -6,6 +6,7 @@ namespace Idatha;
 
 use Idatha\Exception\EmptyCollectionException;
 use Idatha\Exception\IndexNotFoundException;
+use Idatha\Internal\Comparison;
 
 /**
  * Queue in which values can be added and removed at both ends.
@@ -145,6 +146,12 @@ final class Deque implements Collection
     public function count(): int
     {
         return max(0, $this->next - $this->first);
+    }
+
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        return $other instanceof self && Comparison::areListsEqual($this->toArray(), $other->toArray());
     }
 
     #[\Override]

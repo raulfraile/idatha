@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Idatha;
 
+use Idatha\Internal\Comparison;
 use Idatha\Internal\Pairs;
 use Idatha\Internal\Table;
 
@@ -35,7 +36,7 @@ final class Counter implements Collection
     {
         $this->table = new Table();
         foreach ($values as $value) {
-            $this->add($value);
+            Table::increment($this->table, $value, 1);
         }
     }
 
@@ -73,8 +74,11 @@ final class Counter implements Collection
     public function add(mixed $value, int $times = 1): static
     {
         self::checkNumber($times);
+        if ($times > 0) {
+            Table::increment($this->table, $value, $times);
+        }
 
-        return $this->set($value, $this->get($value) + $times);
+        return $this;
     }
 
     /**
@@ -194,6 +198,12 @@ final class Counter implements Collection
     public function count(): int
     {
         return count($this->table->keys);
+    }
+
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        return $other instanceof self && Comparison::areTablesEqual($this->table, $other->table);
     }
 
     #[\Override]

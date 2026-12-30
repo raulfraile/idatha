@@ -7,6 +7,8 @@ namespace Idatha;
 use Idatha\Exception\CycleException;
 use Idatha\Exception\DuplicateKeyException;
 use Idatha\Exception\KeyNotFoundException;
+use Idatha\Internal\Comparison;
+use Idatha\Internal\Hasher;
 use Idatha\Internal\Pairs;
 use Idatha\Internal\Table;
 
@@ -303,6 +305,26 @@ final class Tree implements Collection
     public function count(): int
     {
         return count($this->table->keys);
+    }
+
+    /**
+     * Checks whether the other tree has the same elements, with the same parents and in the same order.
+     */
+    #[\Override]
+    public function equals(mixed $other): bool
+    {
+        if (!$other instanceof self || $this->count() !== $other->count()) {
+            return false;
+        }
+        $otherRows = $other->__serialize();
+        foreach ($this->__serialize() as $i => [$key, $value, $parent]) {
+            [$otherKey, $otherValue, $otherParent] = $otherRows[$i];
+            if (!Hasher::equals($key, $otherKey) || !Hasher::equals($parent, $otherParent) || !Comparison::areEqual($value, $otherValue)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     #[\Override]

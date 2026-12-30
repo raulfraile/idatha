@@ -22,6 +22,7 @@ use Idatha\SortedSet;
 use Idatha\Stack;
 use Idatha\Tree;
 use Idatha\Trie;
+use Idatha\UniquePriorityQueue;
 use Idatha\Vector;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -488,6 +489,159 @@ final class RandomOperationsTest extends TestCase
                 foreach ($connections as [$from, $to]) {
                     $this->assertLessThan($positions[$to], $positions[$from]);
                 }
+            }
+        }
+    }
+
+    /**
+     * Adding many keys together must be the same as adding them one by one.
+     */
+    #[TestWith([1])]
+    #[TestWith([2])]
+    #[TestWith([3])]
+    public function testSortedInBulk(int $seed): void
+    {
+        $random = new Randomizer(new Mt19937($seed));
+        $types = [
+            static fn(int $i): int => $i - 50,
+            static fn(int $i): string => (string) $i,
+            static fn(int $i): string => 0 === $i % 3 ? $i.'e1' : 'k'.$i,
+            static fn(int $i): float|int => 0 === $i % 2 ? $i / 2 : (float) ($i >> 2),
+            static fn(int $i): \DateTimeImmutable => new \DateTimeImmutable('2026-01-01')->modify('+'.$i.' days'),
+        ];
+        $reverse = static fn(mixed $a, mixed $b): int => $b <=> $a;
+        // some keys are equal, but different
+        $lengths = static fn(mixed $a, mixed $b): int => strlen(serialize($a)) <=> strlen(serialize($b));
+        foreach ($types as $type) {
+            foreach ([null, $reverse, $lengths] as $compare) {
+                /** @var SortedMap<mixed, int> $bulk */
+                $bulk = new SortedMap([], $compare);
+                /** @var SortedMap<mixed, int> $single */
+                $single = new SortedMap([], $compare);
+                /** @var SortedSet<mixed> $bulkSet */
+                $bulkSet = new SortedSet([], $compare);
+                /** @var SortedSet<mixed> $singleSet */
+                $singleSet = new SortedSet([], $compare);
+                foreach ([0, 1, 300, 5, 200, 2, 700] as $size) {
+                    $pairs = [];
+                    for ($i = 0; $i < $size; $i++) {
+                        $pairs[] = [$type($random->getInt(0, 900)), $random->getInt(0, 1000)];
+                    }
+                    $bulk->setAll((static function () use ($pairs): \Generator {
+                        foreach ($pairs as [$key, $value]) {
+                            yield $key => $value;
+                        }
+                    })());
+                    $bulkSet->addAll(array_column($pairs, 0));
+                    foreach ($pairs as [$key, $value]) {
+                        $single->set($key, $value);
+                        $singleSet->add($key);
+                    }
+                    $this->assertSame($single->toPairs(), $bulk->toPairs());
+                    $this->assertSame($singleSet->toArray(), $bulkSet->toArray());
+                    $this->assertCount(count($single->toPairs()), $bulk);
+                    $this->assertTrue($single->equals($bulk));
+                    $this->assertSame($singleSet->toArray(), $bulk->keys()->toArray());
+                }
+
+                // the results are complete tables
+                $filtered = $bulk->filter(static fn(int $value): bool => 0 !== $value % 3);
+                $mapped = $bulk->map(static fn(int $value): int => $value * 2);
+                $this->assertSame(array_values(array_filter($single->toPairs(), static fn(array $pair): bool => 0 !== $pair[1] % 3)), $filtered->toPairs());
+                foreach ($single->toPairs() as [$key, $value]) {
+                    $this->assertSame(0 !== $value % 3, $filtered->has($key));
+                    $this->assertSame($value * 2, $mapped->get($key));
+                    $filtered->set($key, $value);
+                    $this->assertTrue($bulkSet->contains($key));
+                }
+                $this->assertSame($single->toPairs(), $filtered->toPairs());
+            }
+        }
+    }
+
+    #[TestWith([1])]
+    #[TestWith([2])]
+    #[TestWith([3])]
+    public function testUniquePriorityQueue(int $seed): void
+    {
+        $random = new Randomizer(new Mt19937($seed));
+        /** @var UniquePriorityQueue<int, int> $queue */
+        $queue = new UniquePriorityQueue();
+        // [priority, arrival] of each value
+        $expected = [];
+        for ($i = 0; $i < 6000; $i++) {
+            $value = $random->getInt(0, 60);
+            $action = $random->getInt(0, 9);
+            uasort($expected, static fn(array $a, array $b): int => [$b[0], $a[1]] <=> [$a[0], $b[1]]);
+            if ($action < 7) {
+                $priority = $random->getInt(0, 20);
+                $queue->push($value, $priority);
+                if (($expected[$value][0] ?? null) !== $priority) {
+                    $expected[$value] = [$priority, $i];
+                }
+            } elseif ($action < 8) {
+                $queue->remove($value);
+                unset($expected[$value]);
+            } elseif ([] !== $expected) {
+                $first = array_key_first($expected);
+                $this->assertSame($expected[$first][0], $queue->peekPriority());
+                $this->assertSame($first, $queue->peek());
+                $this->assertSame($first, $queue->pop());
+                unset($expected[$first]);
+            }
+            $this->assertCount(count($expected), $queue);
+            $this->assertSame(isset($expected[$value]), $queue->contains($value));
+            if (0 === $i % 50) {
+                uasort($expected, static fn(array $a, array $b): int => [$b[0], $a[1]] <=> [$a[0], $b[1]]);
+                $this->assertSame(array_keys($expected), $queue->toArray());
+                foreach ($expected as $current => [$priority]) {
+                    $this->assertSame($priority, $queue->priorityOf($current));
+                }
+            }
+        }
+    }
+
+    /**
+     * Hashable objects may have the same hash, and mixed types.
+     */
+    #[TestWith([1])]
+    #[TestWith([2])]
+    public function testSetOperations(int $seed): void
+    {
+        $random = new Randomizer(new Mt19937($seed));
+        $objects = array_map(static fn(int $i): UserId => new UserId($i, $i % 5), range(0, 30));
+        for ($i = 0; $i < 300; $i++) {
+            $withObjects = $random->getInt(0, 1);
+            $create = static function () use ($random, $withObjects, $objects): array {
+                $values = [];
+                for ($j = $random->getInt(0, 40); $j > 0; $j--) {
+                    $number = $random->getInt(0, 30);
+                    $values[] = match ($random->getInt(0, 3 + $withObjects)) {
+                        0 => $number,
+                        1 => (string) $number,
+                        2 => (float) $number,
+                        3 => 'k'.$number,
+                        // equal, but sometimes another object
+                        default => 0 === $number % 2 ? $objects[$number] : new UserId($number, $number % 5),
+                    };
+                }
+
+                return $values;
+            };
+            $a = new Set($create());
+            $b = new Set($create());
+            $filter = static fn(bool $exist): array => array_values(array_filter($a->toArray(), static fn(mixed $value): bool => $b->contains($value) === $exist));
+            $this->assertSame($filter(true), $a->intersection($b)->toArray());
+            $this->assertSame($filter(false), $a->difference($b)->toArray());
+            $union = new Set();
+            foreach ([...$a->toArray(), ...$b->toArray()] as $value) {
+                $union->add($value);
+            }
+            $this->assertSame($union->toArray(), $a->union($b)->toArray());
+            $this->assertTrue($union->equals($b->union($a)));
+            // the results can be changed
+            foreach ($b as $value) {
+                $this->assertTrue($a->intersection($b)->add($value)->contains($value));
             }
         }
     }
