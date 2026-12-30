@@ -12,19 +12,23 @@ namespace Idatha\Tests\StaticAnalysis;
 
 use Idatha\BiMap;
 use Idatha\Collection;
+use Idatha\Counter;
 use Idatha\Deque;
 use Idatha\DisjointSet;
+use Idatha\Graph;
 use Idatha\Hashable;
 use Idatha\Interval;
 use Idatha\IntervalTree;
 use Idatha\LruCache;
 use Idatha\Map;
+use Idatha\MultiMap;
 use Idatha\PriorityQueue;
 use Idatha\Queue;
 use Idatha\Set;
 use Idatha\SortedMap;
 use Idatha\SortedSet;
 use Idatha\Stack;
+use Idatha\Tree;
 use Idatha\Trie;
 use Idatha\Vector;
 
@@ -331,5 +335,81 @@ function checkConstructors(array $dates, array $prices): void
         $from = $interval->from;
         /** @psalm-check-type-exact $from = float */
         assertType('float', $from);
+    }
+}
+
+/**
+ * @param array{id: int, parent_id: int|null, name: string} $row
+ * @param list<string>                                      $children
+ */
+function toHtml(array $row, array $children): string
+{
+    return $row['name'].implode('', $children);
+}
+
+/**
+ * @param list<array{id: int, parent_id: int|null, name: string}> $rows
+ * @param MultiMap<string, int>                                   $map
+ * @param Graph<string>                                           $graph
+ * @param Counter<string>                                         $counter
+ */
+function checkWeb(array $rows, MultiMap $map, Graph $graph, Counter $counter): void
+{
+    $tree = Tree::fromRows($rows, static fn(array $row): int => $row['id'], static fn(array $row): ?int => $row['parent_id']);
+    $name = $tree->get(5)['name'];
+    /** @psalm-check-type-exact $name = string */
+    assertType('string', $name);
+
+    $parent = $tree->parentOf(5);
+    /** @psalm-check-type-exact $parent = int|null */
+    assertType('int|null', $parent);
+
+    $html = $tree->toNested(toHtml(...));
+    /** @psalm-check-type-exact $html = list<string> */
+    assertType('list<string>', $html);
+
+    $names = MultiMap::groupBy($rows, static fn(array $row): string => $row['name'])->keys();
+    /** @psalm-check-type-exact $names = Set<string> */
+    assertType('Idatha\Set<string>', $names);
+
+    foreach ($map as $key => $values) {
+        /** @psalm-check-type-exact $key = string */
+        assertType('string', $key);
+        /** @psalm-check-type-exact $values = Vector<int> */
+        assertType('Idatha\Vector<int>', $values);
+    }
+
+    $sorted = $graph->connect('a', 'b')->sorted();
+    /** @psalm-check-type-exact $sorted = Vector<string> */
+    assertType('Idatha\Vector<string>', $sorted);
+
+    $common = $counter->add('a')->mostCommon(5);
+    /** @psalm-check-type-exact $common = Map<string, int<1, max>> */
+    assertType('Idatha\Map<string, int<1, max>>', $common);
+}
+
+/**
+ * Empty structures in properties.
+ */
+final class Site
+{
+    /** @var Tree<int, string> */
+    public Tree $menu;
+
+    /** @var MultiMap<string, string> */
+    public MultiMap $errors;
+
+    /** @var Counter<string> */
+    public Counter $visits;
+
+    /** @var Graph<string> */
+    public Graph $links;
+
+    public function __construct()
+    {
+        $this->menu = new Tree();
+        $this->errors = new MultiMap();
+        $this->visits = new Counter();
+        $this->links = new Graph();
     }
 }

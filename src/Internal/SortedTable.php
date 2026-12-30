@@ -238,6 +238,60 @@ final class SortedTable
     }
 
     /**
+     * Gets the position of a key, or NULL if it does not exist.
+     *
+     * @param TKey $key
+     *
+     * @return int<0, max>|null
+     */
+    public function indexOf(mixed $key): ?int
+    {
+        [$block, $index, $found] = $this->search($key);
+        if (!$found) {
+            return null;
+        }
+        for ($i = 0; $i < $block; $i++) {
+            $index += count($this->keys[$i]);
+        }
+
+        return $index;
+    }
+
+    /**
+     * Copies some keys, from a position.
+     *
+     * @param int<0, max>      $offset
+     * @param int<0, max>|null $length
+     *
+     * @return self<TKey, TValue>
+     */
+    public function slice(int $offset, ?int $length): self
+    {
+        /** @var self<TKey, TValue> $result */
+        $result = new self($this->compare, $this->hasValues);
+        $length ??= $this->count;
+        foreach ($this->keys as $block => $keys) {
+            if ($result->count >= $length) {
+                break;
+            }
+            $size = count($keys);
+            if ($offset >= $size) {
+                $offset -= $size;
+                continue;
+            }
+            $part = array_slice($keys, $offset, $length - $result->count);
+            $result->keys[] = $part;
+            if ($this->hasValues) {
+                $result->values[] = array_slice($this->values[$block], $offset, $length - $result->count);
+            }
+            $result->count += count($part);
+            $offset = 0;
+        }
+
+        return $result;
+    }
+
+    /**
      * @return list<TKey>
      */
     public function getKeys(): array

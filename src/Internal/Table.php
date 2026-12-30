@@ -103,6 +103,21 @@ final class Table
     }
 
     /**
+     * Adds a value to the list of a key. Reading the list and replacing it would copy all its values.
+     *
+     * @template TListKey
+     * @template TElement
+     *
+     * @param self<TListKey, list<TElement>> $table
+     * @param TListKey                       $key
+     * @param TElement                       $value
+     */
+    public static function append(self $table, mixed $key, mixed $value): void
+    {
+        $table->values[$table->add($key)][] = $value;
+    }
+
+    /**
      * @phpstan-impure
      */
     public function removeSlot(int|string $slot): void

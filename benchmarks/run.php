@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Compares the structures with arrays and the structures of PHP, and prints the tables of doc/benchmarks.md.
+ * Compares the structures with arrays, the structures of PHP and php-ds, and prints the tables of doc/benchmarks.md.
  *
  * Usage: php -d memory_limit=2G benchmarks/run.php [text in the title]
  */
@@ -89,6 +89,15 @@ $benchmarks = [
                 }
             };
         },
+        '`Ds\Set`' => static function (int $n): \Closure {
+            $set = new \Ds\Set(range(0, $n - 1));
+
+            return static function (int $times) use ($set, $n): void {
+                for ($i = 0; $i < $times; $i++) {
+                    $set->contains($i * 7919 % $n);
+                }
+            };
+        },
         '`in_array()`' => static function (int $n): \Closure {
             $array = range(0, $n - 1);
 
@@ -118,6 +127,15 @@ $benchmarks = [
                 }
             };
         },
+        '`Ds\Map`' => static function (int $n): \Closure {
+            $map = new \Ds\Map(array_combine(array_map(static fn(int $i): string => 'k'.$i, range(0, $n - 1)), range(0, $n - 1)));
+
+            return static function (int $times) use ($map, $n): void {
+                for ($i = 0; $i < $times; $i++) {
+                    $map->get('k'.$i * 7919 % $n);
+                }
+            };
+        },
     ],
     'Read a position: `Vector::get()`' => [
         'Array' => static function (int $n): \Closure {
@@ -135,6 +153,15 @@ $benchmarks = [
             return static function (int $times) use ($vector, $n): void {
                 for ($i = 0; $i < $times; $i++) {
                     $vector->get($i * 7919 % $n);
+                }
+            };
+        },
+        '`Ds\Seq`' => static function (int $n): \Closure {
+            $seq = new \Ds\Seq(range(0, $n - 1));
+
+            return static function (int $times) use ($seq, $n): void {
+                for ($i = 0; $i < $times; $i++) {
+                    $seq->get($i * 7919 % $n);
                 }
             };
         },
@@ -272,6 +299,16 @@ $benchmarks = [
                 }
             };
         },
+        '`Ds\Heap`, which does not have priorities' => static function (int $n): \Closure {
+            $heap = new \Ds\Heap(array_map(static fn(int $i): int => $i * 7919 % $n, range(0, $n - 1)));
+
+            return static function (int $times) use ($heap, $n): void {
+                for ($i = 0; $i < $times; $i++) {
+                    $heap->push($i * 7919 % $n);
+                    $heap->pop();
+                }
+            };
+        },
     ],
     'Add and remove: `SortedSet::add()` and `remove()`' => [
         '**`SortedSet`**' => static function (int $n): \Closure {
@@ -375,8 +412,15 @@ foreach ($benchmarks as $title => $cases) {
     printf("\n### %s\n\n| Elements | %s |\n|---%s|\n", $title, implode(' | ', array_map(number_format(...), SIZES)), str_repeat('|---:', count(SIZES)));
     foreach ($cases as $name => $create) {
         printf('| %s |', $name);
+        $previous = 0.0;
         foreach (SIZES as $size) {
-            printf(' %s |', format(measure($create($size))));
+            // php-ds checks all the elements before adding each one, so creating a big structure would take hours
+            if (str_contains($name, 'Ds\\') && $previous * $size > 30_000_000_000) {
+                echo ' - |';
+                continue;
+            }
+            $previous = measure($create($size));
+            printf(' %s |', format($previous));
         }
         echo "\n";
     }

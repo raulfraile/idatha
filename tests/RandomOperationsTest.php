@@ -7,7 +7,9 @@ namespace Idatha\Tests;
 use Idatha\BiMap;
 use Idatha\Deque;
 use Idatha\DisjointSet;
+use Idatha\Exception\CycleException;
 use Idatha\Exception\DuplicateValueException;
+use Idatha\Graph;
 use Idatha\Interval;
 use Idatha\IntervalTree;
 use Idatha\LruCache;
@@ -18,6 +20,7 @@ use Idatha\Set;
 use Idatha\SortedMap;
 use Idatha\SortedSet;
 use Idatha\Stack;
+use Idatha\Tree;
 use Idatha\Trie;
 use Idatha\Vector;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -202,6 +205,10 @@ final class RandomOperationsTest extends TestCase
                 $filter = static fn(callable $callback): array => array_values(array_filter($keys, $callback));
                 $this->assertSame($filter(static fn(int $key): bool => $key >= $from && $key <= $to), $set->between($from, $to)->toArray());
                 $this->assertCount(count($set->between($from, $to)->toArray()), $set->between($from, $to));
+                $this->assertSame(array_slice($keys, abs($from), 300), $set->slice(abs($from), 300)->toArray());
+                $this->assertSame(array_slice($keys, abs($to)), $set->slice(abs($to))->toArray());
+                $position = array_search($from, $keys, true);
+                $this->assertSame(false === $position ? null : $position, $set->indexOf($from));
                 $before = $filter(static fn(int $key): bool => $key < $from);
                 $after = $filter(static fn(int $key): bool => $key > $from);
                 $this->assertSame([] === $before ? null : max($before), $set->before($from));
@@ -367,5 +374,121 @@ final class RandomOperationsTest extends TestCase
             $this->assertSame(array_keys($groups, $groups[$a], true), $set->groupOf($b)->toArray());
         }
         $this->assertCount($set->countGroups(), $set->groups());
+    }
+
+    #[TestWith([1])]
+    #[TestWith([2])]
+    public function testTree(int $seed): void
+    {
+        $random = new Randomizer(new Mt19937($seed));
+        /** @var Tree<int, string> $tree */
+        $tree = new Tree();
+        // parent of each key, in the order of the children
+        /** @var array<int, int|null> $parents */
+        $parents = [];
+        /** @return list<int> */
+        $descendants = static function (int $key) use (&$parents, &$descendants): array {
+            /** @var list<int> $result */
+            $result = [];
+            foreach (array_keys($parents, $key, true) as $child) {
+                $result = [...$result, $child, ...$descendants($child)];
+            }
+
+            return $result;
+        };
+
+        for ($i = 0; $i < 1500; $i++) {
+            $keys = array_keys($parents);
+            $key = [] === $keys ? null : $keys[$random->getInt(0, count($keys) - 1)];
+            $action = $random->getInt(0, 9);
+            if ($action < 6 || null === $key) {
+                $parent = 0 === $action ? null : $key;
+                $tree->add($i, 'v'.$i, $parent);
+                $parents[$i] = $parent;
+            } elseif ($action < 9) {
+                $parent = 8 === $action ? null : $keys[$random->getInt(0, count($keys) - 1)];
+                try {
+                    $tree->move($key, $parent);
+                    $this->assertNotContains($parent, [$key, ...$descendants($key)]);
+                    unset($parents[$key]);
+                    $parents[$key] = $parent;
+                } catch (CycleException) {
+                    $this->assertContains($parent, [$key, ...$descendants($key)]);
+                }
+            } else {
+                $removed = [$key, ...$descendants($key)];
+                $tree->remove($key);
+                $parents = array_filter($parents, static fn(int $current): bool => !in_array($current, $removed, true), ARRAY_FILTER_USE_KEY);
+            }
+
+            $this->assertCount(count($parents), $tree);
+            if (0 === $i % 20) {
+                $expected = [];
+                foreach (array_keys($parents, null, true) as $root) {
+                    $expected = [...$expected, $root, ...$descendants($root)];
+                }
+                $this->assertSame($expected, array_keys($tree->toArray()));
+                foreach ($parents as $current => $parent) {
+                    $this->assertSame($parent, $tree->parentOf($current));
+                    $this->assertSame($descendants($current), $tree->descendantsOf($current)->keys()->toArray());
+                    $this->assertSame($tree->depthOf($current) + 1, $tree->pathTo($current)->count());
+                }
+            }
+        }
+    }
+
+    #[TestWith([1])]
+    #[TestWith([2])]
+    public function testGraph(int $seed): void
+    {
+        $random = new Randomizer(new Mt19937($seed));
+        for ($i = 0; $i < 300; $i++) {
+            /** @var Graph<int> $graph */
+            $graph = new Graph(range(0, 7));
+            // number of steps between each two values
+            $steps = array_fill(0, 8, array_fill(0, 8, INF));
+            $connections = [];
+            for ($j = $random->getInt(0, 14); $j > 0; $j--) {
+                $from = $random->getInt(0, 7);
+                $to = $random->getInt(0, 7);
+                $graph->connect($from, $to);
+                $connections[$from.'-'.$to] = [$from, $to];
+                $steps[$from][$to] = 1;
+            }
+            for ($k = 0; $k < 8; $k++) {
+                for ($from = 0; $from < 8; $from++) {
+                    for ($to = 0; $to < 8; $to++) {
+                        $steps[$from][$to] = min($steps[$from][$to], $steps[$from][$k] + $steps[$k][$to]);
+                    }
+                }
+            }
+
+            $this->assertEqualsCanonicalizing(array_values($connections), $graph->connections());
+            $hasCycle = false;
+            for ($from = 0; $from < 8; $from++) {
+                $hasCycle = $hasCycle || INF !== $steps[$from][$from];
+                for ($to = 0; $to < 8; $to++) {
+                    $path = $graph->shortestPath($from, $to)->toArray();
+                    $expected = $from === $to ? 0 : $steps[$from][$to];
+                    $this->assertSame(INF === $expected ? 0 : (int) $expected + 1, count($path));
+                    for ($j = 1; $j < count($path); $j++) {
+                        $this->assertTrue($graph->isConnected($path[$j - 1], $path[$j]));
+                    }
+                }
+            }
+
+            $cycle = $graph->findCycle()->toArray();
+            $this->assertSame($hasCycle, [] !== $cycle);
+            foreach ($cycle as $j => $value) {
+                $this->assertTrue($graph->isConnected($value, $cycle[($j + 1) % count($cycle)]));
+            }
+            if (!$hasCycle) {
+                $positions = array_flip($graph->sorted()->toArray());
+                $this->assertCount(8, $positions);
+                foreach ($connections as [$from, $to]) {
+                    $this->assertLessThan($positions[$to], $positions[$from]);
+                }
+            }
+        }
     }
 }

@@ -2,7 +2,8 @@
 
 [Back to the README](../README.md)
 
-`Vector`, `Set`, `Map`, `BiMap`, `LruCache` and `DisjointSet` compare values as `===` does:
+`Vector`, `Set`, `Map`, `BiMap`, `LruCache`, `DisjointSet`, `Tree`, `MultiMap`, `Counter` and `Graph`
+compare values as `===` does:
 
 ```php
 use Idatha\Set;

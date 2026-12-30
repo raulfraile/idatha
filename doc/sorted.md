@@ -26,6 +26,15 @@ $scores->after(30);                  // null
 
 The ranges include both ends.
 
+It also has positions, for example for a ranking or for pages of results:
+
+```php
+$ranking = new SortedSet([[90, 'Ana'], [70, 'Eva'], [85, 'Luis']], fn(array $a, array $b): int => $b <=> $a);
+$ranking->indexOf([85, 'Luis']);     // 1
+$ranking->at(0);                     // [90, 'Ana']
+$ranking->slice(1, 10)->toArray();   // [[85, 'Luis'], [70, 'Eva']]
+```
+
 ## SortedMap
 
 The same, with a value for each key:
@@ -70,6 +79,7 @@ A structure with its own function cannot be serialized, as PHP does not support 
 | `contains()`, `get()`, `getOr()`, `has()`, `before()`, `after()`, `keyBefore()`, `keyAfter()` | log n |
 | `add()`, `set()`, `remove()` | log n, plus moving up to 128 elements |
 | `between()`, `from()`, `upTo()` | log n + k |
+| `at()`, `indexOf()`, `slice()` | n / 64, at most, + k |
 | `first()`, `last()`, `firstKey()`, `lastKey()`, `count()` | 1 |
 
 With more than about 100,000 elements, adding one also has to move the list of blocks sometimes, but it is still fast: see

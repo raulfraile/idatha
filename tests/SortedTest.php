@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Idatha\Tests;
 
 use Idatha\Exception\EmptyCollectionException;
+use Idatha\Exception\IndexNotFoundException;
 use Idatha\Exception\KeyNotFoundException;
 use Idatha\SortedMap;
 use Idatha\SortedSet;
@@ -31,6 +32,20 @@ final class SortedTest extends TestCase
         $this->assertSame([10], $set->intersection(new SortedSet([5, 10]))->toArray());
         $this->assertSame([20, 30], $set->difference(new SortedSet([5, 10]))->toArray());
         $this->assertSame([10, 20, 30], $set->toArray());
+    }
+
+    public function testPositions(): void
+    {
+        $set = new SortedSet([30, 10, 20]);
+        $this->assertSame([10, 30], [$set->at(0), $set->at(2)]);
+        $this->assertSame([1, null], [$set->indexOf(20), $set->indexOf(25)]);
+        $this->assertSame([20, 30], $set->slice(1)->toArray());
+        $this->assertSame([20], $set->slice(1, 1)->toArray());
+        $this->assertSame([], $set->slice(3, 1)->toArray());
+        $this->assertSame([], $set->slice(1, 0)->toArray());
+
+        $this->expectException(IndexNotFoundException::class);
+        $set->at(3);
     }
 
     /**

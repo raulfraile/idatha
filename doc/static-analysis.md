@@ -8,8 +8,9 @@ The library works with PHPStan and Psalm at their strictest levels, without any 
 
 | Class | Type |
 |---|---|
-| `Vector`, `Stack`, `Queue`, `Deque`, `Set`, `SortedSet`, `DisjointSet` | `Set<int>` |
-| `Map`, `SortedMap`, `BiMap`, `LruCache` | `Map<string, User>` |
+| `Vector`, `Stack`, `Queue`, `Deque`, `Set`, `SortedSet`, `DisjointSet`, `Counter`, `Graph` | `Set<int>` |
+| `Map`, `SortedMap`, `BiMap`, `LruCache`, `Tree` | `Map<string, User>` |
+| `MultiMap` | `MultiMap<string, Error>`, with the type of each value |
 | `Trie` | `Trie<User>`, as the keys are always strings |
 | `PriorityQueue` | `PriorityQueue<Task, int>`, with the type of the priorities |
 | `IntervalTree` | `IntervalTree<DateTimeImmutable, Booking>` |

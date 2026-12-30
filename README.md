@@ -45,6 +45,10 @@ $map->set(new DateTimeImmutable('2026-01-01'), 'New Year'); // keys of any type
 | To complete words, or to find a route by its start | `Trie` | [Search](doc/search.md#trie) |
 | To know which bookings or ranges overlap | `IntervalTree` | [Search](doc/search.md#intervaltree) |
 | To know whether two things are connected | `DisjointSet` | [Search](doc/search.md#disjointset) |
+| Categories, menus or comments with a parent | `Tree` | [Web](doc/web.md#tree) |
+| To group values, or several values for each key | `MultiMap` | [Web](doc/web.md#multimap) |
+| To count, and get the most common values | `Counter` | [Web](doc/web.md#counter) |
+| To sort tasks by their dependencies | `Graph` | [Web](doc/web.md#graph) |
 
 **Often, an array is enough.** It is faster for simple operations, and everybody knows it. Use an array for a short list, for
 a few keys that are strings, or for data that you only go over once. See the [benchmarks](doc/benchmarks.md).

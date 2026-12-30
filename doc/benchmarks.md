@@ -9,6 +9,8 @@ What Idatha gives is an API without surprises, and operations that are still fas
 
 - Measured with PHP 8.5.14, without JIT, in a computer that is several years old. Yours is probably faster, but the differences
   should be similar.
+- php-ds is version 2.0 in plain PHP. It also has an extension, which is not measured here and should be much faster.
+- "-" means that it takes too long to create the structure.
 
 Run them with `php -d memory_limit=2G benchmarks/run.php`, or only some of them with `benchmarks/run.php Set`.
 
@@ -16,79 +18,83 @@ Run them with `php -d memory_limit=2G benchmarks/run.php`, or only some of them 
 
 | Elements | 100 | 10,000 | 1,000,000 |
 |---|---:|---:|---:|
-| Array, with the values as keys | 24 ns | 24 ns | 28 ns |
-| **`Set`** | 60 ns | 60 ns | 75 ns |
-| `in_array()` | 116 ns | 7.8 µs | 423 µs |
+| Array, with the values as keys | 24 ns | 24 ns | 33 ns |
+| **`Set`** | 63 ns | 61 ns | 64 ns |
+| `Ds\Set` | 2.6 µs | 243 µs | - |
+| `in_array()` | 121 ns | 8.1 µs | 440 µs |
 
 ### Read a key: `Map::get()`
 
 | Elements | 100 | 10,000 | 1,000,000 |
 |---|---:|---:|---:|
-| Array | 72 ns | 95 ns | 260 ns |
-| **`Map`** | 174 ns | 197 ns | 275 ns |
+| Array | 71 ns | 96 ns | 309 ns |
+| **`Map`** | 177 ns | 196 ns | 272 ns |
+| `Ds\Map` | 2.9 µs | 267 µs | - |
 
 ### Read a position: `Vector::get()`
 
 | Elements | 100 | 10,000 | 1,000,000 |
 |---|---:|---:|---:|
-| Array | 23 ns | 23 ns | 28 ns |
-| **`Vector`** | 49 ns | 49 ns | 63 ns |
+| Array | 23 ns | 24 ns | 33 ns |
+| **`Vector`** | 51 ns | 50 ns | 63 ns |
+| `Ds\Seq` | 83 ns | 85 ns | 93 ns |
 
 ### Add and remove: `Stack::push()` and `pop()`
 
 | Elements | 100 | 10,000 | 1,000,000 |
 |---|---:|---:|---:|
-| Array | 30 ns | 32 ns | 30 ns |
+| Array | 30 ns | 30 ns | 30 ns |
 | `SplStack` | 55 ns | 55 ns | 55 ns |
-| **`Stack`** | 99 ns | 98 ns | 98 ns |
+| **`Stack`** | 98 ns | 98 ns | 98 ns |
 
 ### Add and remove: `Queue::push()` and `pop()`
 
 | Elements | 100 | 10,000 | 1,000,000 |
 |---|---:|---:|---:|
 | `SplQueue` | 55 ns | 55 ns | 57 ns |
-| **`Queue`** | 142 ns | 148 ns | 158 ns |
-| Array, with `array_shift()` | 215 ns | 18 µs | 3.7 ms |
+| **`Queue`** | 141 ns | 142 ns | 156 ns |
+| Array, with `array_shift()` | 215 ns | 18 µs | 3.8 ms |
 
 ### Add and remove: `Deque::pushFront()` and `popBack()`
 
 | Elements | 100 | 10,000 | 1,000,000 |
 |---|---:|---:|---:|
 | `SplDoublyLinkedList` | 54 ns | 54 ns | 56 ns |
-| **`Deque`** | 154 ns | 154 ns | 308 ns |
-| Array, with `array_unshift()` | 489 ns | 46 µs | 11 ms |
+| **`Deque`** | 151 ns | 152 ns | 314 ns |
+| Array, with `array_unshift()` | 471 ns | 49 µs | 11 ms |
 
 ### Add and remove: `PriorityQueue::push()` and `pop()`
 
 | Elements | 100 | 10,000 | 1,000,000 |
 |---|---:|---:|---:|
-| `SplPriorityQueue`, which does not keep the order of arrival | 77 ns | 134 ns | 377 ns |
-| **`PriorityQueue`** | 723 ns | 1.1 µs | 3 µs |
+| `SplPriorityQueue`, which does not keep the order of arrival | 77 ns | 135 ns | 377 ns |
+| **`PriorityQueue`** | 723 ns | 1.1 µs | 3.2 µs |
+| `Ds\Heap`, which does not have priorities | 2.5 µs | 4.9 µs | 6.5 µs |
 
 ### Add and remove: `SortedSet::add()` and `remove()`
 
 | Elements | 100 | 10,000 | 1,000,000 |
 |---|---:|---:|---:|
 | **`SortedSet`** | 2.8 µs | 3.4 µs | 4.6 µs |
-| Array, with `sort()` after adding | 4.3 µs | 909 µs | 206 ms |
+| Array, with `sort()` after adding | 4.5 µs | 937 µs | 208 ms |
 
 ### Add when it is full: `LruCache::set()`
 
 | Elements | 100 | 10,000 | 1,000,000 |
 |---|---:|---:|---:|
-| **`LruCache`** | 743 ns | 783 ns | 764 ns |
-| Array, with `array_key_first()` and `unset()` | 169 ns | 1.9 µs | 2 µs |
+| **`LruCache`** | 753 ns | 792 ns | 774 ns |
+| Array, with `array_key_first()` and `unset()` | 170 ns | 2 µs | 2.2 µs |
 
 ### Get 10 words that start with 3 letters: `Trie::startingWith()`
 
 | Elements | 100 | 10,000 | 1,000,000 |
 |---|---:|---:|---:|
-| **`Trie`** | 3 µs | 7 µs | 18 µs |
-| Array, with `str_starts_with()` | 6.1 µs | 571 µs | 86 ms |
+| **`Trie`** | 3.1 µs | 7.1 µs | 17 µs |
+| Array, with `str_starts_with()` | 6.1 µs | 575 µs | 89 ms |
 
 ### Get the intervals of a point: `IntervalTree::containing()`
 
 | Elements | 100 | 10,000 | 1,000,000 |
 |---|---:|---:|---:|
-| **`IntervalTree`** | 3.8 µs | 6.3 µs | 9.7 µs |
-| Array, going over all of them | 5.8 µs | 561 µs | 299 ms |
+| **`IntervalTree`** | 4 µs | 6.4 µs | 9.6 µs |
+| Array, going over all of them | 6 µs | 603 µs | 309 ms |

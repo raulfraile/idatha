@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Idatha;
 
 use Idatha\Exception\EmptyCollectionException;
+use Idatha\Exception\IndexNotFoundException;
 use Idatha\Internal\SortedTable;
 
 /**
@@ -165,6 +166,54 @@ final class SortedSet implements Collection
     public function upTo(mixed $value): self
     {
         return $this->createFrom($this->table->range(null, [$value]));
+    }
+
+    /**
+     * Gets the value of a position, from 0.
+     *
+     * @throws IndexNotFoundException
+     *
+     * @return T
+     */
+    public function at(int $index): mixed
+    {
+        if ($index < 0 || $index >= $this->table->count) {
+            throw new IndexNotFoundException(sprintf('The position %d does not exist: there are %d elements', $index, $this->table->count));
+        }
+
+        return $this->slice($index, 1)->first();
+    }
+
+    /**
+     * Gets the position of a value, from 0, or NULL if it does not exist.
+     *
+     * @param T $value
+     *
+     * @return int<0, max>|null
+     */
+    public function indexOf(mixed $value): ?int
+    {
+        return $this->table->indexOf($value);
+    }
+
+    /**
+     * Gets some values, from a position. For example, a page of results.
+     *
+     * @param int<0, max>      $offset
+     * @param int<0, max>|null $length
+     *
+     * @throws \InvalidArgumentException If any of them is negative
+     *
+     * @return self<T>
+     */
+    public function slice(int $offset, ?int $length = null): self
+    {
+        // @phpstan-ignore smaller.alwaysFalse, smaller.alwaysFalse, booleanOr.alwaysFalse (not everybody uses static analysis)
+        if ($offset < 0 || ($length ?? 0) < 0) {
+            throw new \InvalidArgumentException('The position and the length cannot be negative');
+        }
+
+        return $this->createFrom($this->table->slice($offset, $length));
     }
 
     /**
