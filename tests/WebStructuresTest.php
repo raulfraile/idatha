@@ -75,6 +75,20 @@ final class WebStructuresTest extends TestCase
         }
     }
 
+    public function testCounterOverflow(): void
+    {
+        $counter = Counter::fromCounts(['a' => PHP_INT_MAX, 'b' => 1]);
+        foreach ([static fn(): mixed => $counter->add('a'), static fn(): mixed => $counter->total(), static fn(): mixed => $counter->merge($counter)] as $callback) {
+            try {
+                $callback();
+                $this->fail('It is too big');
+            } catch (\OverflowException) {
+                $this->assertSame(['a' => PHP_INT_MAX, 'b' => 1], $counter->toArray());
+            }
+        }
+        $this->assertSame(PHP_INT_MAX, $counter->remove('b')->total());
+    }
+
     public function testTree(): void
     {
         // the children may go before their parents

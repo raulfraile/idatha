@@ -33,6 +33,24 @@ final class Set implements Collection
     }
 
     /**
+     * @internal
+     *
+     * @template TNew
+     *
+     * @param Table<TNew, never> $table
+     *
+     * @return self<TNew>
+     */
+    public static function fromTable(Table $table): self
+    {
+        /** @var self<TNew> $set */
+        $set = new self();
+        $set->table = $table;
+
+        return $set;
+    }
+
+    /**
      * Adds a value, if it does not exist.
      *
      * @param T $value

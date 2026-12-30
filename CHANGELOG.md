@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 - Unreleased
+
+- Fixed: `Counter` had an error of types if a number was bigger than `PHP_INT_MAX`. Now it throws `OverflowException`
+- Fixed: `LruCache` used more and more memory with `Hashable` keys that share a hash
+- Faster `Vector::indexOf()` and `Vector::contains()`, and `keys()` of all the maps
+
 ## 0.1.1 - 2026-12-30
 
 - Security: a manipulated serialized `SortedSet` could call any function of PHP. It only affects applications that use

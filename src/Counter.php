@@ -68,6 +68,7 @@ final class Counter implements Collection
      * @param T $value
      *
      * @throws \InvalidArgumentException If the number of times is negative
+     * @throws \OverflowException        If the result is bigger than PHP_INT_MAX
      *
      * @phpstan-impure
      */
@@ -178,17 +179,27 @@ final class Counter implements Collection
      */
     public function values(): Set
     {
-        return new Set($this->table->keys);
+        return Set::fromTable($this->table->withValues([]));
     }
 
     /**
      * Gets the sum of all the numbers.
      *
+     * @throws \OverflowException If the sum is bigger than PHP_INT_MAX
+     *
      * @return int<0, max>
      */
     public function total(): int
     {
-        return max(0, array_sum($this->table->values));
+        $total = 0;
+        foreach ($this->table->values as $times) {
+            if ($times > PHP_INT_MAX - $total) {
+                throw new \OverflowException('The total is too big');
+            }
+            $total += $times;
+        }
+
+        return $total;
     }
 
     /**

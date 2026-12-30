@@ -100,4 +100,15 @@ final class MapTest extends TestCase
             }
         }
     }
+
+    public function testKeysAreIndependent(): void
+    {
+        $map = Map::fromPairs([[1, 'a'], ['1', 'b'], [null, 'c'], [new UserId(1, 0), 'd'], [new UserId(2, 0), 'e']]);
+        $keys = $map->keys();
+        $this->assertTrue($keys->contains(new UserId(2, 0)));
+        $keys->remove(1)->add(new UserId(3, 0));
+        $map->remove(null);
+        $this->assertSame([4, 5], [$map->count(), $keys->count()]);
+        $this->assertTrue($map->has(1) && $keys->contains(null) && !$map->has(new UserId(3, 0)));
+    }
 }

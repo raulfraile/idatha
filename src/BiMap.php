@@ -228,7 +228,7 @@ final class BiMap implements Collection
      */
     public function keys(): Set
     {
-        return new Set($this->values->keys);
+        return Set::fromTable($this->values->withValues([]));
     }
 
     /**
