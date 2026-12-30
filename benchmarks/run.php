@@ -81,7 +81,7 @@ $benchmarks = [
                 }
             };
         },
-        '**`Set`**' => static function (int $n): \Closure {
+        '**`Idatha\Set`**' => static function (int $n): \Closure {
             $set = new Set(range(0, $n - 1));
 
             return static function (int $times) use ($set, $n): void {
@@ -119,7 +119,7 @@ $benchmarks = [
                 }
             };
         },
-        '**`Map`**' => static function (int $n): \Closure {
+        '**`Idatha\Map`**' => static function (int $n): \Closure {
             $map = new Map(array_combine(array_map(static fn(int $i): string => 'k'.$i, range(0, $n - 1)), range(0, $n - 1)));
 
             return static function (int $times) use ($map, $n): void {
@@ -148,7 +148,7 @@ $benchmarks = [
                 }
             };
         },
-        '**`Vector`**' => static function (int $n): \Closure {
+        '**`Idatha\Vector`**' => static function (int $n): \Closure {
             $vector = new Vector(range(0, $n - 1));
 
             return static function (int $times) use ($vector, $n): void {
@@ -191,7 +191,7 @@ $benchmarks = [
                 }
             };
         },
-        '**`Stack`**' => static function (int $n): \Closure {
+        '**`Idatha\Stack`**' => static function (int $n): \Closure {
             $stack = new Stack(range(1, $n));
 
             return static function (int $times) use ($stack): void {
@@ -216,7 +216,7 @@ $benchmarks = [
                 }
             };
         },
-        '**`Queue`**' => static function (int $n): \Closure {
+        '**`Idatha\Queue`**' => static function (int $n): \Closure {
             $queue = new Queue(range(1, $n));
 
             return static function (int $times) use ($queue): void {
@@ -251,7 +251,7 @@ $benchmarks = [
                 }
             };
         },
-        '**`Deque`**' => static function (int $n): \Closure {
+        '**`Idatha\Deque`**' => static function (int $n): \Closure {
             $deque = new Deque(range(1, $n));
 
             return static function (int $times) use ($deque): void {
@@ -286,7 +286,7 @@ $benchmarks = [
                 }
             };
         },
-        '**`PriorityQueue`**' => static function (int $n): \Closure {
+        '**`Idatha\PriorityQueue`**' => static function (int $n): \Closure {
             /** @var PriorityQueue<int, int> $queue */
             $queue = new PriorityQueue();
             for ($i = 0; $i < $n; $i++) {
@@ -312,7 +312,7 @@ $benchmarks = [
         },
     ],
     'Add and remove: `SortedSet::add()` and `remove()`' => [
-        '**`SortedSet`**' => static function (int $n): \Closure {
+        '**`Idatha\SortedSet`**' => static function (int $n): \Closure {
             $set = new SortedSet(range(0, 2 * $n - 2, 2));
 
             return static function (int $times) use ($set, $n): void {
@@ -347,7 +347,7 @@ $benchmarks = [
                 }
             };
         },
-        '**`SortedSet`**' => static function (int $n): \Closure {
+        '**`Idatha\SortedSet`**' => static function (int $n): \Closure {
             $values = array_map(static fn(int $i): int => $i * 7919 % $n, range(0, $n - 1));
 
             return static function (int $times) use ($values): void {
@@ -356,7 +356,7 @@ $benchmarks = [
                 }
             };
         },
-        '`SortedSet`, adding them one by one' => static function (int $n): \Closure {
+        '`Idatha\SortedSet`, adding them one by one' => static function (int $n): \Closure {
             $values = array_map(static fn(int $i): int => $i * 7919 % $n, range(0, $n - 1));
 
             return static function (int $times) use ($values): void {
@@ -382,7 +382,7 @@ $benchmarks = [
                 }
             };
         },
-        '**`UniquePriorityQueue`**' => static function (int $n): \Closure {
+        '**`Idatha\UniquePriorityQueue`**' => static function (int $n): \Closure {
             $queue = new UniquePriorityQueue(range(0, $n - 1));
             // the priority must be always a new one
             $next = $n;
@@ -396,7 +396,7 @@ $benchmarks = [
         },
     ],
     'Add when it is full: `LruCache::set()`' => [
-        '**`LruCache`**' => static function (int $n): \Closure {
+        '**`Idatha\LruCache`**' => static function (int $n): \Closure {
             /** @var LruCache<int, int> $cache */
             $cache = new LruCache(max(1, $n), range(1, $n));
             $next = $n;
@@ -420,7 +420,7 @@ $benchmarks = [
         },
     ],
     'Get 10 words that start with 3 letters: `Trie::startingWith()`' => [
-        '**`Trie`**' => static function (int $n): \Closure {
+        '**`Idatha\Trie`**' => static function (int $n): \Closure {
             $words = array_map(static fn(int $i): string => md5((string) $i), range(0, $n - 1));
             $trie = Trie::fromWords($words);
 
@@ -442,7 +442,7 @@ $benchmarks = [
         },
     ],
     'Get the intervals of a point: `IntervalTree::containing()`' => [
-        '**`IntervalTree`**' => static function (int $n): \Closure {
+        '**`Idatha\IntervalTree`**' => static function (int $n): \Closure {
             $tree = new IntervalTree(array_map(static fn(int $i): Interval => new Interval($i * 10, $i * 10 + 25, $i), range(0, $n - 1)));
 
             return static function (int $times) use ($tree, $n): void {
