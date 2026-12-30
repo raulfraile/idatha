@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Idatha;
 
-use Idatha\Exception\KeyConversionException;
 use Idatha\Exception\KeyNotFoundException;
+use Idatha\Internal\Pairs;
 use Idatha\Internal\Table;
 
 /**
@@ -21,6 +21,11 @@ use Idatha\Internal\Table;
  */
 final class Map implements Collection, \ArrayAccess
 {
+    /**
+     * @use Pairs<TKey, TValue>
+     */
+    use Pairs;
+
     /**
      * @var Table<TKey, TValue>
      */
@@ -90,13 +95,15 @@ final class Map implements Collection, \ArrayAccess
     /**
      * Gets the value of a key, which must exist.
      *
+     * @throws KeyNotFoundException
+     *
      * @return TValue
      */
     public function get(mixed $key): mixed
     {
         $slot = $this->table->find($key);
         if (null === $slot) {
-            throw new KeyNotFoundException('The key does not exist'.(is_scalar($key) ? ': '.var_export($key, true) : ''));
+            throw KeyNotFoundException::fromKey($key);
         }
 
         return $this->table->values[$slot];
@@ -159,14 +166,10 @@ final class Map implements Collection, \ArrayAccess
      *
      * @return list<array{TKey, TValue}>
      */
+    #[\Override]
     public function toPairs(): array
     {
-        $pairs = [];
-        foreach ($this->table->keys as $slot => $key) {
-            $pairs[] = [$key, $this->table->values[$slot]];
-        }
-
-        return $pairs;
+        return $this->table->toPairs();
     }
 
     /**
@@ -245,30 +248,6 @@ final class Map implements Collection, \ArrayAccess
     }
 
     /**
-     * Converts the map to an array. The keys must be integers or strings: see toPairs() for the other types.
-     *
-     * @throws KeyConversionException If a key is not valid, or two keys would be the same one, such as 1 and '1'
-     *
-     * @return array<array-key, TValue>
-     */
-    #[\Override]
-    public function toArray(): array
-    {
-        $array = [];
-        foreach ($this->table->keys as $slot => $key) {
-            if (!is_int($key) && !is_string($key)) {
-                throw new KeyConversionException(sprintf('An array cannot have keys of type %s', get_debug_type($key)));
-            }
-            if (array_key_exists($key, $array)) {
-                throw new KeyConversionException(sprintf('An array cannot have the keys %1$d and \'%1$d\' at the same time', $key));
-            }
-            $array[$key] = $this->table->values[$slot];
-        }
-
-        return $array;
-    }
-
-    /**
      * @return \Iterator<TKey, TValue>
      */
     #[\Override]
@@ -276,21 +255,6 @@ final class Map implements Collection, \ArrayAccess
     {
         // with arguments, as a generator does not read the properties until the loop starts
         return self::iterate($this->table->keys, $this->table->values);
-    }
-
-    /**
-     * Converts the map to an object, or to a list of pairs if the keys cannot be converted.
-     *
-     * @return object|list<array{TKey, TValue}>
-     */
-    #[\Override]
-    public function jsonSerialize(): object|array
-    {
-        try {
-            return (object) $this->toArray();
-        } catch (KeyConversionException) {
-            return $this->toPairs();
-        }
     }
 
     /**
@@ -303,6 +267,8 @@ final class Map implements Collection, \ArrayAccess
     }
 
     /**
+     * @throws KeyNotFoundException
+     *
      * @return TValue
      */
     #[\Override]
@@ -351,18 +317,6 @@ final class Map implements Collection, \ArrayAccess
         $this->table = new Table();
         foreach ($data as [$key, $value]) {
             $this->table->set($key, $value);
-        }
-    }
-
-    /**
-     * @return array<array-key, mixed>
-     */
-    public function __debugInfo(): array
-    {
-        try {
-            return $this->toArray();
-        } catch (KeyConversionException) {
-            return $this->toPairs();
         }
     }
 

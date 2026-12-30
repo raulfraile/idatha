@@ -64,6 +64,8 @@ final class Deque implements Collection
     /**
      * Removes the first value, and returns it.
      *
+     * @throws EmptyCollectionException
+     *
      * @return T
      *
      * @phpstan-impure
@@ -79,6 +81,8 @@ final class Deque implements Collection
     /**
      * Removes the last value, and returns it.
      *
+     * @throws EmptyCollectionException
+     *
      * @return T
      *
      * @phpstan-impure
@@ -92,6 +96,8 @@ final class Deque implements Collection
     }
 
     /**
+     * @throws EmptyCollectionException
+     *
      * @return T
      */
     public function peekFront(): mixed
@@ -102,6 +108,8 @@ final class Deque implements Collection
     }
 
     /**
+     * @throws EmptyCollectionException
+     *
      * @return T
      */
     public function peekBack(): mixed
@@ -113,6 +121,8 @@ final class Deque implements Collection
 
     /**
      * Gets the value of a position, from 0.
+     *
+     * @throws IndexNotFoundException
      *
      * @return T
      */

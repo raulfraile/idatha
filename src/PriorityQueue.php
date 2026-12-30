@@ -11,7 +11,8 @@ use Idatha\Internal\Heap;
  * The value with the highest priority is the first one to go out. With the same priority, the first one that was added.
  *
  * @template T
- * @template TPriority = mixed
+ * @template-contravariant TPriority So that PHPStan accepts an empty queue, whose priorities are not known yet, in a
+ *                                   property with a type
  *
  * @implements Collection<int, T>
  */
@@ -76,6 +77,8 @@ final class PriorityQueue implements Collection
     /**
      * Removes the value with the highest priority, and returns it.
      *
+     * @throws EmptyCollectionException
+     *
      * @return T
      *
      * @phpstan-impure
@@ -93,6 +96,8 @@ final class PriorityQueue implements Collection
     /**
      * Gets the value with the highest priority, without removing it.
      *
+     * @throws EmptyCollectionException
+     *
      * @return T
      */
     public function peek(): mixed
@@ -108,9 +113,11 @@ final class PriorityQueue implements Collection
     /**
      * Gets the highest priority.
      *
+     * @throws EmptyCollectionException
+     *
      * @return TPriority
      */
-    public function peekPriority(): mixed
+    public function peekPriority(): mixed // @phpstan-ignore generics.variance
     {
         $this->checkNotEmpty();
 
@@ -189,7 +196,7 @@ final class PriorityQueue implements Collection
      *
      * @return array{list<array{T, TPriority}>, (\Closure(T): TPriority)|null, (\Closure(TPriority, TPriority): int)|null}
      */
-    public function __serialize(): array
+    public function __serialize(): array // @phpstan-ignore generics.variance, generics.variance
     {
         return [$this->getEntries(), $this->priority, $this->compare];
     }
@@ -197,7 +204,7 @@ final class PriorityQueue implements Collection
     /**
      * @param array{list<array{T, TPriority}>, (\Closure(T): TPriority)|null, (\Closure(TPriority, TPriority): int)|null} $data
      */
-    public function __unserialize(array $data): void
+    public function __unserialize(array $data): void // @phpstan-ignore generics.variance, generics.variance
     {
         [$entries, $this->priority, $this->compare] = $data;
         $this->heap = $this->createHeap();

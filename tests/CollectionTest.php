@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace Idatha\Tests;
 
+use Idatha\BiMap;
 use Idatha\Collection;
 use Idatha\Deque;
 use Idatha\Exception\IdathaException;
+use Idatha\LruCache;
 use Idatha\Map;
 use Idatha\PriorityQueue;
 use Idatha\Queue;
 use Idatha\Set;
+use Idatha\SortedMap;
+use Idatha\SortedSet;
 use Idatha\Stack;
+use Idatha\Trie;
 use Idatha\Vector;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -26,7 +31,7 @@ final class CollectionTest extends TestCase
      */
     public static function getClasses(): iterable
     {
-        foreach ([Vector::class, Stack::class, Queue::class, Deque::class, Set::class, Map::class, PriorityQueue::class] as $class) {
+        foreach ([Vector::class, Stack::class, Queue::class, Deque::class, Set::class, Map::class, PriorityQueue::class, SortedSet::class, SortedMap::class, BiMap::class, LruCache::class, Trie::class] as $class) {
             yield $class => [$class];
         }
     }
@@ -42,7 +47,7 @@ final class CollectionTest extends TestCase
         $this->assertCount(0, $collection);
         $this->assertSame([], $collection->toArray());
         $this->assertSame([], iterator_to_array($collection));
-        $this->assertSame($collection instanceof Map ? '{}' : '[]', json_encode($collection));
+        $this->assertSame(in_array($class, [Map::class, SortedMap::class, BiMap::class, LruCache::class, Trie::class], true) ? '{}' : '[]', json_encode($collection));
         $this->assertSame([], $this->copy($collection)->toArray());
     }
 
@@ -117,7 +122,7 @@ final class CollectionTest extends TestCase
         $iterator = $collection->getIterator();
         $visited = [];
         foreach ($collection as $key => $value) {
-            $this->assertIsInt($key);
+            $this->assertTrue(is_int($key) || is_string($key));
             $visited[$key] = $value;
             self::add($collection, 10 + count($visited));
             self::remove($collection);
@@ -238,7 +243,7 @@ final class CollectionTest extends TestCase
      */
     private static function create(string $class, iterable $values): Collection
     {
-        return new $class($values);
+        return LruCache::class === $class ? new LruCache(100, $values) : new $class($values);
     }
 
     /**
@@ -249,10 +254,11 @@ final class CollectionTest extends TestCase
     private static function add(Collection $collection, int $value): void
     {
         match (true) {
-            $collection instanceof Vector, $collection instanceof Set => $collection->add($value),
+            $collection instanceof Vector, $collection instanceof Set, $collection instanceof SortedSet => $collection->add($value),
             $collection instanceof Stack, $collection instanceof Queue, $collection instanceof PriorityQueue => $collection->push($value),
             $collection instanceof Deque => $collection->pushFront($value),
-            $collection instanceof Map => $collection->set($value, $value),
+            $collection instanceof Map, $collection instanceof SortedMap, $collection instanceof BiMap, $collection instanceof LruCache => $collection->set($value, $value),
+            $collection instanceof Trie => $collection->set((string) $value, $value),
             default => throw new \LogicException($collection::class),
         };
     }
@@ -271,7 +277,10 @@ final class CollectionTest extends TestCase
             $collection instanceof Stack, $collection instanceof Queue, $collection instanceof PriorityQueue => $collection->pop(),
             $collection instanceof Deque => $collection->popBack(),
             $collection instanceof Set => $collection->remove($collection->toArray()[0]),
-            $collection instanceof Map => $collection->remove($collection->keys()->toArray()[0]),
+            $collection instanceof SortedSet => $collection->remove($collection->first()),
+            $collection instanceof SortedMap => $collection->remove($collection->firstKey()),
+            $collection instanceof Trie => $collection->remove($collection->keys()->first()),
+            $collection instanceof Map, $collection instanceof BiMap, $collection instanceof LruCache => $collection->remove($collection->toPairs()[0][0]),
             default => throw new \LogicException($collection::class),
         };
     }

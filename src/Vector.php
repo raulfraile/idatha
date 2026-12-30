@@ -64,6 +64,8 @@ final class Vector implements Collection, \ArrayAccess
      *
      * @param T $value
      *
+     * @throws IndexNotFoundException
+     *
      * @phpstan-impure
      */
     public function insert(int $index, mixed $value): static
@@ -81,6 +83,8 @@ final class Vector implements Collection, \ArrayAccess
      *
      * @param T $value
      *
+     * @throws IndexNotFoundException
+     *
      * @phpstan-impure
      */
     public function set(int $index, mixed $value): static
@@ -93,6 +97,8 @@ final class Vector implements Collection, \ArrayAccess
     }
 
     /**
+     * @throws IndexNotFoundException
+     *
      * @return T
      */
     public function get(int $index): mixed
@@ -119,6 +125,8 @@ final class Vector implements Collection, \ArrayAccess
 
     /**
      * Removes the value of a position, and returns it.
+     *
+     * @throws IndexNotFoundException
      *
      * @return T
      *
@@ -151,6 +159,8 @@ final class Vector implements Collection, \ArrayAccess
     }
 
     /**
+     * @throws EmptyCollectionException
+     *
      * @return T
      */
     public function first(): mixed
@@ -159,6 +169,8 @@ final class Vector implements Collection, \ArrayAccess
     }
 
     /**
+     * @throws EmptyCollectionException
+     *
      * @return T
      */
     public function last(): mixed
@@ -332,6 +344,8 @@ final class Vector implements Collection, \ArrayAccess
     }
 
     /**
+     * @throws IndexNotFoundException
+     *
      * @return T
      */
     #[\Override]

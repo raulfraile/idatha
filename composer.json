@@ -20,7 +20,8 @@
         "friendsofphp/php-cs-fixer": "^3.90",
         "phpstan/phpstan": "^2.0",
         "phpstan/phpstan-phpunit": "^2.0",
-        "phpunit/phpunit": "^13.5"
+        "phpunit/phpunit": "^13.5",
+        "vimeo/psalm": "^7.59"
     },
     "autoload": {
         "psr-4": {
@@ -34,7 +35,10 @@
     },
     "scripts": {
         "test": "phpunit",
-        "analyse": "phpstan analyse",
+        "analyse": [
+            "phpstan analyse",
+            "psalm --no-cache --no-progress"
+        ],
         "cs": "php-cs-fixer check --diff",
         "cs-fix": "php-cs-fixer fix"
     },

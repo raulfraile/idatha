@@ -105,6 +105,19 @@ final class Table
         unset($this->keys[$slot], $this->values[$slot]);
     }
 
+    /**
+     * @return list<array{TKey, TValue}>
+     */
+    public function toPairs(): array
+    {
+        $pairs = [];
+        foreach ($this->keys as $slot => $key) {
+            $pairs[] = [$key, $this->values[$slot]];
+        }
+
+        return $pairs;
+    }
+
     private function findHashable(Hashable $key, int|string $hash): int|string|null
     {
         for ($i = 0, $count = $this->collisions[$hash] ?? 1; $i < $count; $i++) {

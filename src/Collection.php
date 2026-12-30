@@ -9,8 +9,8 @@ namespace Idatha;
  *
  * Going over a structure with foreach never changes it, and uses the contents that it had when the loop started.
  *
- * @template TKey
- * @template TValue
+ * @template-covariant TKey
+ * @template-covariant TValue
  *
  * @extends \IteratorAggregate<TKey, TValue>
  */

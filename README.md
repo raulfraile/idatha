@@ -39,6 +39,44 @@ $map->set(new DateTimeImmutable('2026-01-01'), 'New Year'); // keys of any type
 | `PriorityQueue` | The value with the highest priority goes out first |
 | `Set` | Values without duplicates |
 | `Map` | Values with a key of any type |
+| `SortedSet`, `SortedMap` | Always in order, with ranges such as `between()`, `from()` and `upTo()` |
+| `BiMap` | Map that can also be searched by value |
+| `LruCache` | Map with a maximum size, which forgets the key that has not been used for the longest time |
+| `Trie` | Map of strings that can be searched by prefix, for example to complete words |
+| `IntervalTree` | Intervals, such as bookings, with quick searches of those that overlap |
+| `DisjointSet` | Groups of values that can be joined, to know whether two of them are connected |
+
+```php
+use Idatha\BiMap;
+use Idatha\DisjointSet;
+use Idatha\IntervalTree;
+use Idatha\LruCache;
+use Idatha\SortedMap;
+use Idatha\Trie;
+
+$prices = new SortedMap(['pear' => 3, 'apple' => 2, 'fig' => 5]);
+$prices->between('a', 'g')->toArray(); // ['apple' => 2, 'fig' => 5]
+
+$countries = new BiMap(['es' => 'Spain', 'fr' => 'France']);
+$countries->getKey('France');        // 'fr'
+
+$cache = new LruCache(2, ['a' => 1, 'b' => 2]);
+$cache->get('a');
+$cache->set('c', 3)->toArray();      // ['a' => 1, 'c' => 3]
+
+$words = Trie::fromWords(['car', 'care', 'dog']);
+$words->startingWith('ca')->keys()->toArray(); // ['car', 'care']
+$words->longestPrefixOf('careful');  // 'care'
+
+$bookings = new IntervalTree();
+$bookings->add(10, 12, 'Ana');       // the end is not included
+$bookings->overlapping(11, 14)->first()->value; // 'Ana'
+$bookings->overlapping(12, 14)->isEmpty(); // true
+
+$network = new DisjointSet();
+$network->join('laptop', 'router')->join('router', 'printer');
+$network->areJoined('laptop', 'printer'); // true
+```
 
 ## Rules
 
@@ -70,9 +108,25 @@ $users = new Set([new UserId(1)]);
 $users->contains(new UserId(1)); // true
 ```
 
-All the classes have generic types for PHPStan, such as `Map<string, int>`. For an empty structure, write its type:
+## Static analysis
+
+All the classes have generic types, such as `Map<string, int>`, for PHPStan and Psalm. They work at their strictest levels
+without any extension or configuration, and the tests of the library check it.
+
+The types are known from the values. An empty structure gets its type from the property, or from a comment:
 
 ```php
+final class Post
+{
+    /** @var Set<string> */
+    private Set $tags;
+
+    public function __construct()
+    {
+        $this->tags = new Set();
+    }
+}
+
 /** @var Set<string> $names */
 $names = new Set();
 ```

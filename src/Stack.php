@@ -47,6 +47,8 @@ final class Stack implements Collection
     /**
      * Removes the value at the top, and returns it.
      *
+     * @throws EmptyCollectionException
+     *
      * @return T
      *
      * @phpstan-impure
@@ -62,6 +64,8 @@ final class Stack implements Collection
 
     /**
      * Gets the value at the top, without removing it.
+     *
+     * @throws EmptyCollectionException
      *
      * @return T
      */

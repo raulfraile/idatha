@@ -53,6 +53,8 @@ final class Queue implements Collection
     /**
      * Removes the first value, and returns it.
      *
+     * @throws EmptyCollectionException
+     *
      * @return T
      *
      * @phpstan-impure
@@ -67,6 +69,8 @@ final class Queue implements Collection
 
     /**
      * Gets the first value, without removing it.
+     *
+     * @throws EmptyCollectionException
      *
      * @return T
      */
