@@ -111,4 +111,11 @@ final class VectorTest extends TestCase
             }
         }
     }
+
+    public function testIndexOfEqualValues(): void
+    {
+        $vector = new Vector([1, '1', 1.0, null, NAN, new UserId(5)]);
+        $this->assertSame([0, 1, 2, 3, 4, 5], array_map($vector->indexOf(...), [1, '1', 1.0, null, NAN, new UserId(5)]));
+        $this->assertNull($vector->indexOf(new UserId(6)));
+    }
 }

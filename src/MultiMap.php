@@ -166,7 +166,7 @@ final class MultiMap implements Collection
      */
     public function keys(): Set
     {
-        return new Set($this->table->keys);
+        return Set::fromTable($this->table->withValues([]));
     }
 
     /**

@@ -155,7 +155,11 @@ final class Table
     public static function increment(self $table, mixed $key, int $number): void
     {
         $slot = $table->add($key);
-        $table->values[$slot] = ($table->values[$slot] ?? 0) + $number;
+        $current = $table->values[$slot] ?? 0;
+        if ($current > PHP_INT_MAX - $number) {
+            throw new \OverflowException('The number is too big');
+        }
+        $table->values[$slot] = $current + $number;
     }
 
     /**
@@ -223,6 +227,24 @@ final class Table
     public function removeSlot(int|string $slot): void
     {
         unset($this->keys[$slot], $this->values[$slot]);
+
+        if ([] === $this->collisions) {
+            return;
+        }
+        // without the number that createSlot() adds, it is the hash
+        $hash = strstr((string) $slot, "\0");
+        if (false === $hash || !isset($this->collisions[$hash])) {
+            return;
+        }
+        $count = $this->collisions[$hash];
+        while ($count > 1 && !array_key_exists(($count - 1).$hash, $this->keys)) {
+            $count--;
+        }
+        if ($count > 1) {
+            $this->collisions[$hash] = $count;
+        } else {
+            unset($this->collisions[$hash]);
+        }
     }
 
     /**

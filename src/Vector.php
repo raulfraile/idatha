@@ -7,7 +7,6 @@ namespace Idatha;
 use Idatha\Exception\EmptyCollectionException;
 use Idatha\Exception\IndexNotFoundException;
 use Idatha\Internal\Comparison;
-use Idatha\Internal\Hasher;
 
 /**
  * List of values, with positions from 0.
@@ -154,8 +153,10 @@ final class Vector implements Collection, \ArrayAccess
      */
     public function indexOf(mixed $value): ?int
     {
+        // the same as Hasher::equals(), as calling a method for each value would be slower
+        $isNan = is_float($value) && is_nan($value);
         foreach ($this->values as $index => $current) {
-            if (Hasher::equals($current, $value)) {
+            if ($current === $value || ($current instanceof Hashable && $current->equals($value)) || ($isNan && is_float($current) && is_nan($current))) {
                 return $index;
             }
         }
