@@ -7,8 +7,12 @@ namespace Idatha\Tests;
 use Idatha\Exception\EmptyCollectionException;
 use Idatha\Exception\IndexNotFoundException;
 use Idatha\Exception\KeyNotFoundException;
+use Idatha\IntervalTree;
+use Idatha\PriorityQueue;
 use Idatha\SortedMap;
 use Idatha\SortedSet;
+use Idatha\UniquePriorityQueue;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class SortedTest extends TestCase
@@ -118,5 +122,24 @@ final class SortedTest extends TestCase
                 $this->addToAssertionCount(1);
             }
         }
+    }
+
+    /**
+     * Serialized data can be manipulated, so the name of a function must not be valid as a comparison.
+     *
+     * @param class-string $class
+     * @param list<mixed>  $data
+     */
+    #[TestWith([SortedSet::class, [[2, 1], 'max']])]
+    #[TestWith([SortedMap::class, [[[2, 1], [1, 1]], 'max']])]
+    #[TestWith([IntervalTree::class, [[], 'max']])]
+    #[TestWith([PriorityQueue::class, [[[1, 1], [2, 2]], 'max', null]])]
+    #[TestWith([PriorityQueue::class, [[[1, 1], [2, 2]], null, 'max']])]
+    #[TestWith([UniquePriorityQueue::class, [[[1, 1], [2, 2]], 'max', null]])]
+    #[TestWith([UniquePriorityQueue::class, [[[1, 1], [2, 2]], null, 'max']])]
+    public function testUnserializeDoesNotAcceptFunctionNames(string $class, array $data): void
+    {
+        $this->expectException(\TypeError::class);
+        unserialize(sprintf('O:%d:"%s":%s', strlen($class), $class, substr(serialize($data), 2)));
     }
 }

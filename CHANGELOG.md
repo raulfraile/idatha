@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 - 2026-12-30
+
+- Security: a manipulated serialized `SortedSet` could call any function of PHP. It only affects applications that use
+  `unserialize()` with data from other people, which is never safe
+
 ## 0.1.0 - 2026-12-30
 
 - New library, written from scratch for PHP 8.4
