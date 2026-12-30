@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.2 - Unreleased
+## 0.1.2 - 2026-12-30
 
 - Fixed: `Counter` had an error of types if a number was bigger than `PHP_INT_MAX`. Now it throws `OverflowException`
 - Fixed: `LruCache` used more and more memory with `Hashable` keys that share a hash
