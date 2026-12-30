@@ -361,7 +361,11 @@ final class SortedSet implements Collection
      */
     public function __unserialize(array $data): void
     {
-        $this->__construct($data[0], $data[1]);
+        // without the constructor, which accepts any callable: here, the name of a function must not be valid
+        /** @var SortedTable<T, never> $table */
+        $table = new SortedTable($data[1], false);
+        $this->table = $table;
+        $this->table->setAll($data[0]);
     }
 
     /**
